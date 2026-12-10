@@ -27,7 +27,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U kagami -d kagami"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kagami} -d ${POSTGRES_DB:-kagami}"]
       interval: 5s
       timeout: 5s
       retries: 10

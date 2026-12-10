@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
+import TransportControls from './TransportControls.vue'
 import { usePlayerStore } from '../stores/player'
 import { usePlaylistStore } from '../stores/playlist'
 import { useAudioStore } from '../stores/audio'
@@ -62,6 +63,12 @@ watch(form, () => {
   }, 680)
 })
 
+const handleBackdropDblclick = () => {
+  if (form.value === 'expanded') {
+    playerStore.collapsePlayer()
+  }
+}
+
 const handleAlbumClick = () => {
   void audioStore.togglePlay()
 }
@@ -102,12 +109,10 @@ onBeforeUnmount(() => {
     class="vinyl-player"
     :class="{
       'is-expanded': form === 'expanded',
-      'is-stage': isStageVisible,
-      'is-hidden': !isVinylVisible,
       'is-morphing': isMorphing,
     }"
     :style="playerStyle"
-    @dblclick="playerStore.collapsePlayer()"
+    @dblclick="handleBackdropDblclick"
   >
     <div class="backdrop" aria-hidden="true"></div>
 
@@ -124,7 +129,7 @@ onBeforeUnmount(() => {
         @click.stop="handleAlbumClick"
         @dblclick.stop="handleAlbumDblclick"
       >
-        <div class="album" :class="{ playing: isPlaying }">
+        <div class="album" :class="{ 'is-playing': isPlaying }">
           <img v-if="coverSrc" :src="coverSrc" class="album-cover" draggable="false" alt="cover" />
           <div v-else class="album-placeholder" aria-hidden="true"></div>
           <span class="album-spindle" aria-hidden="true"></span>
@@ -136,37 +141,20 @@ onBeforeUnmount(() => {
       <div v-if="form === 'expanded' && currentTrack" class="expanded-caption" @dblclick.stop>
         <Transition name="caption-fade" mode="out-in">
           <div :key="currentTrack.src" class="caption-inner">
-            <p class="caption-title">{{ currentTrack.title }}</p>
-            <p v-if="currentTrack.artist" class="caption-artist">{{ currentTrack.artist }}</p>
+            <p class="caption-title selectable">{{ currentTrack.title }}</p>
+            <p v-if="currentTrack.artist" class="caption-artist selectable">
+              {{ currentTrack.artist }}
+            </p>
           </div>
         </Transition>
 
-        <div class="caption-controls">
-          <button type="button" class="stage-ctrl" aria-label="上一首" @click="audioStore.playPrev()">
-            <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor">
-              <path d="M5 4.5h1.6v11H5v-11Zm2.6 5.5 7.4-5v10l-7.4-5Z" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            class="stage-ctrl is-primary"
-            :aria-label="isPlaying ? '暂停' : '播放'"
-            @click="audioStore.togglePlay()"
-          >
-            <svg v-if="isPlaying" viewBox="0 0 20 20" width="15" height="15" fill="currentColor">
-              <rect x="5.5" y="4.5" width="3.2" height="11" rx="1" />
-              <rect x="11.3" y="4.5" width="3.2" height="11" rx="1" />
-            </svg>
-            <svg v-else viewBox="0 0 20 20" width="15" height="15" fill="currentColor">
-              <path d="M6.4 4.3 15.6 10l-9.2 5.7V4.3Z" />
-            </svg>
-          </button>
-          <button type="button" class="stage-ctrl" aria-label="下一首" @click="audioStore.playNext()">
-            <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor">
-              <path d="M13.4 4.5H15v11h-1.6v-11ZM5 5l7.4 5-7.4 5V5Z" />
-            </svg>
-          </button>
-        </div>
+        <TransportControls
+          :is-playing="isPlaying"
+          variant="stage"
+          @prev="audioStore.playPrev()"
+          @toggle="audioStore.togglePlay()"
+          @next="audioStore.playNext()"
+        />
       </div>
     </Transition>
 
@@ -176,8 +164,8 @@ onBeforeUnmount(() => {
       :src="currentTrack.src"
       :loop="loopMode === 'one'"
       preload="metadata"
-      @play="audioStore.onAudioPlay()"
-      @pause="audioStore.onAudioPause()"
+      @play="audioStore.handleAudioPlay()"
+      @pause="audioStore.handleAudioPause()"
       @timeupdate="audioStore.handleTimeUpdate()"
       @loadedmetadata="audioStore.handleLoadedMetadata()"
       @ended="audioStore.handleEnded()"
@@ -279,7 +267,7 @@ onBeforeUnmount(() => {
   will-change: transform;
 }
 
-.album.playing {
+.album.is-playing {
   animation-play-state: running;
 }
 
@@ -372,55 +360,6 @@ onBeforeUnmount(() => {
   margin-top: var(--space-1);
   color: var(--color-text-muted);
   font-size: 13px;
-}
-
-.caption-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.stage-ctrl {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface-glass);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease,
-    color var(--duration-fast) ease,
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.stage-ctrl:hover {
-  background: var(--color-surface-muted);
-  border-color: var(--color-border-strong);
-  color: var(--color-text);
-}
-
-.stage-ctrl.is-primary {
-  width: 40px;
-  height: 40px;
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-on-accent);
-}
-
-.stage-ctrl.is-primary:hover {
-  opacity: 0.92;
-  transform: scale(1.04);
-}
-
-.stage-ctrl:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
 }
 
 @keyframes spin {

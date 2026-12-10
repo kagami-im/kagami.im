@@ -9,7 +9,6 @@
   --color-surface: oklch(0.994 0.006 85);
   --color-surface-glass: oklch(0.994 0.006 85 / 0.82);
   --color-surface-muted: oklch(0.935 0.018 85);
-  --color-nav-surface: oklch(0.922 0.02 85);
   --color-header-bg: oklch(0.963 0.011 85 / 0.84);
   --color-intro-bg: oklch(0.963 0.011 85);
   --color-avatar: oklch(0.935 0.018 85);
@@ -40,7 +39,6 @@
 
   /* Elevation — restrained paper-desk shadows & soft vinyl halo */
   --shadow-soft: 0 2px 12px oklch(0.282 0.012 75 / 0.055);
-  --shadow-card: 0 10px 32px oklch(0.282 0.012 75 / 0.08);
   --color-cover-edge: oklch(0.994 0.006 85 / 0.72);
   --color-vinyl-sheen: oklch(0.994 0.006 85 / 0.24);
   --color-vinyl-rim: oklch(0.282 0.012 75 / 0.16);
@@ -76,12 +74,6 @@
   --layout-max-width: 1080px;
   --layout-reading-width: 720px;
   --layout-sidebar-width: 300px;
-  --layout-gap: var(--space-6);
-
-  /* Responsive breakpoints */
-  --bp-mobile: 480px;
-  --bp-tablet: 768px;
-  --bp-desktop: 1024px;
 
   /* Typography — offline CJK + Latin stacks */
   --font-serif:
@@ -95,7 +87,6 @@
 
   /* Motion rhythm */
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 180ms;
   --duration-base: 260ms;
   --duration-slow: 640ms;
@@ -109,7 +100,6 @@
   --color-surface: oklch(0.278 0.016 252);
   --color-surface-glass: oklch(0.278 0.016 252 / 0.84);
   --color-surface-muted: oklch(0.308 0.017 252);
-  --color-nav-surface: oklch(0.332 0.018 252);
   --color-header-bg: oklch(0.242 0.014 252 / 0.84);
   --color-intro-bg: var(--color-bg);
   --color-avatar: oklch(0.308 0.017 252);
@@ -135,7 +125,6 @@
   --color-focus-ring: oklch(0.695 0.072 232 / 0.72);
 
   --shadow-soft: 0 4px 16px oklch(0.12 0.01 252 / 0.3);
-  --shadow-card: 0 12px 36px oklch(0.12 0.01 252 / 0.42);
   --color-cover-edge: oklch(0.925 0.009 80 / 0.22);
   --color-vinyl-sheen: oklch(0.925 0.009 80 / 0.14);
   --color-vinyl-rim: oklch(0.1 0.01 252 / 0.45);

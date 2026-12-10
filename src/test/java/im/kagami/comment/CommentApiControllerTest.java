@@ -1,12 +1,9 @@
 package im.kagami.comment;
 
 import tools.jackson.databind.ObjectMapper;
-import im.kagami.comment.domain.Comment;
-import im.kagami.comment.mapper.CommentMapper;
 import im.kagami.comment.dto.CreateCommentRequest;
-import im.kagami.post.domain.Post;
+import im.kagami.comment.mapper.CommentMapper;
 import im.kagami.post.dto.CreatePostRequest;
-import im.kagami.post.mapper.PostMapper;
 import im.kagami.post.service.PostService;
 import im.kagami.security.jwt.JwtTokenProvider;
 import im.kagami.user.domain.User;
@@ -20,8 +17,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -64,8 +59,6 @@ class CommentApiControllerTest {
     JwtTokenProvider tokenProvider;
     @Autowired
     UserMapper userMapper;
-    @Autowired
-    PostMapper postMapper;
     @Autowired
     PostService postService;
     @Autowired
@@ -218,7 +211,7 @@ class CommentApiControllerTest {
     @Test
     void deletionFollowsTheAuthorRules() throws Exception {
         Long visitorsComment = createComment(visitorToken, "Visitor comment", null);
-        Long authorsComment = createComment(authorToken, "Author comment", null);
+        Long secondVisitorsComment = createComment(visitorToken, "Second visitor comment", null);
 
         // A stranger may not delete
         mockMvc.perform(delete("/api/manage/comments/" + visitorsComment)
@@ -230,8 +223,8 @@ class CommentApiControllerTest {
                         .header("Authorization", bearer(visitorToken)))
                 .andExpect(status().isOk());
 
-        // The post's author may delete
-        mockMvc.perform(delete("/api/manage/comments/" + authorsComment)
+        // The post's author may delete someone else's comment
+        mockMvc.perform(delete("/api/manage/comments/" + secondVisitorsComment)
                         .header("Authorization", bearer(authorToken)))
                 .andExpect(status().isOk());
 
@@ -260,7 +253,7 @@ class CommentApiControllerTest {
         user.setUsername(username);
         user.setPasswordHash(passwordEncoder.encode("password123"));
         user.setNickname(nickname);
-        user.setStatus(0);
+        user.setStatus(User.STATUS_ACTIVE);
         userMapper.insert(user);
         return user.getId();
     }

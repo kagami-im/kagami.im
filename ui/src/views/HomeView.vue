@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import ArticleList from '../components/ArticleList.vue'
 import ProfileCard from '../components/ProfileCard.vue'
+import TransportControls from '../components/TransportControls.vue'
 import { useArticlesStore } from '../stores/articles'
 import { usePlayerStore } from '../stores/player'
 import { usePlaylistStore } from '../stores/playlist'
@@ -45,9 +46,7 @@ const measureStageSlot = () => {
   playerStore.setStageDockRect({
     top: rect.top,
     left: rect.left,
-    right: window.innerWidth - rect.right,
     width: rect.width,
-    height: rect.height,
   })
 }
 
@@ -99,7 +98,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="home-page" :class="{ veiled: form === 'expanded' }">
+  <div class="home-page" :class="{ 'is-veiled': form === 'expanded' }">
     <div class="home-shell">
       <!-- Afternoon listening desk: primary visual & auditory centerpiece -->
       <section ref="deskElRef" class="listening-desk" aria-label="唱片台" @dblclick.stop>
@@ -110,7 +109,7 @@ onBeforeUnmount(() => {
         <div class="desk-console">
           <div class="console-header">
             <span class="console-kicker">
-              <span class="status-dot" :class="{ playing: isPlaying }"></span>
+              <span class="status-dot" :class="{ 'is-playing': isPlaying }"></span>
               ～(∠・ω< )⌒★
             </span>
             <div class="console-tools">
@@ -148,42 +147,13 @@ onBeforeUnmount(() => {
             </Transition>
 
             <div class="transport-row">
-              <div class="transport-buttons">
-                <button
-                  type="button"
-                  class="ctrl-button"
-                  aria-label="上一首"
-                  @click="audioStore.playPrev()"
-                >
-                  <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor">
-                    <path d="M5 4.5h1.6v11H5v-11Zm2.6 5.5 7.4-5v10l-7.4-5Z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  class="ctrl-button is-primary"
-                  :aria-label="isPlaying ? '暂停' : '播放'"
-                  @click="audioStore.togglePlay()"
-                >
-                  <svg v-if="isPlaying" viewBox="0 0 20 20" width="15" height="15" fill="currentColor">
-                    <rect x="5.5" y="4.5" width="3.2" height="11" rx="1" />
-                    <rect x="11.3" y="4.5" width="3.2" height="11" rx="1" />
-                  </svg>
-                  <svg v-else viewBox="0 0 20 20" width="15" height="15" fill="currentColor">
-                    <path d="M6.4 4.3 15.6 10l-9.2 5.7V4.3Z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  class="ctrl-button"
-                  aria-label="下一首"
-                  @click="audioStore.playNext()"
-                >
-                  <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor">
-                    <path d="M13.4 4.5H15v11h-1.6v-11ZM5 5l7.4 5-7.4 5V5Z" />
-                  </svg>
-                </button>
-              </div>
+              <TransportControls
+                :is-playing="isPlaying"
+                variant="desk"
+                @prev="audioStore.playPrev()"
+                @toggle="audioStore.togglePlay()"
+                @next="audioStore.playNext()"
+              />
 
               <div class="scrubber-wrap">
                 <div
@@ -199,6 +169,7 @@ onBeforeUnmount(() => {
                   @pointerdown="audioStore.startScrub($event, progressElRef)"
                   @pointermove="audioStore.moveScrub($event, progressElRef)"
                   @pointerup="audioStore.endScrub($event, progressElRef)"
+                  @pointercancel="audioStore.cancelScrub()"
                   @keydown="audioStore.handleProgressKeydown($event)"
                 >
                   <div class="scrubber-track">
@@ -236,7 +207,7 @@ onBeforeUnmount(() => {
               歌单加载中…
             </div>
 
-            <div v-else-if="status === 'failed'" class="playlist-empty">
+            <div v-else-if="status === 'error'" class="playlist-empty">
               <span>歌单暂时无法载入</span>
               <button type="button" class="subtle-pill" @click="playlistStore.loadPlaylist()">
                 重试
@@ -275,7 +246,7 @@ onBeforeUnmount(() => {
     filter var(--duration-slow) var(--ease-out) 0.06s;
 }
 
-.home-page.veiled {
+.home-page.is-veiled {
   opacity: 0;
   filter: blur(6px);
 }
@@ -322,12 +293,6 @@ onBeforeUnmount(() => {
   border-radius: 50%;
 }
 
-.desk-hint {
-  color: var(--color-text-faint);
-  font-size: 11.5px;
-  letter-spacing: 0.03em;
-}
-
 .desk-console {
   min-width: 0;
   display: flex;
@@ -360,7 +325,7 @@ onBeforeUnmount(() => {
   transition: background-color var(--duration-base) ease;
 }
 
-.status-dot.playing {
+.status-dot.is-playing {
   background: var(--color-primary);
 }
 
@@ -448,55 +413,6 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
-}
-
-.transport-buttons {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.ctrl-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease,
-    color var(--duration-fast) ease,
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.ctrl-button:hover {
-  background: var(--color-surface-muted);
-  border-color: var(--color-border-strong);
-  color: var(--color-text);
-}
-
-.ctrl-button.is-primary {
-  width: 40px;
-  height: 40px;
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-on-accent);
-}
-
-.ctrl-button.is-primary:hover {
-  opacity: 0.92;
-  transform: scale(1.03);
-}
-
-.ctrl-button:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
 }
 
 .scrubber-wrap {
@@ -702,7 +618,7 @@ onBeforeUnmount(() => {
     transition: opacity 0.2s ease;
   }
 
-  .home-page.veiled,
+  .home-page.is-veiled,
   .track-fade-enter-from,
   .track-fade-leave-to {
     transform: none;

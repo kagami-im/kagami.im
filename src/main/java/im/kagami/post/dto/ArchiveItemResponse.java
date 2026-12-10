@@ -24,6 +24,6 @@ public record ArchiveItemResponse(
                 post.getSlug(),
                 post.getTitle(),
                 post.getPublishedAt(),
-                tags.stream().map(tag -> new PostTagResponse(tag.getId(), tag.getName())).toList());
+                tags.stream().map(PostTagResponse::from).toList());
     }
 }

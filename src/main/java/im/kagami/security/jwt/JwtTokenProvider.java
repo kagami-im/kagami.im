@@ -9,6 +9,7 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import im.kagami.common.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -31,10 +32,11 @@ public class JwtTokenProvider {
     private final RSAPrivateKey privateKey;
     private final RSAPublicKey publicKey;
     private final JwtProperties jwtProperties;
+    private final Clock clock;
 
     public String generateToken(Long userId, String username) {
         try {
-            Instant now = Instant.now();
+            Instant now = clock.now().toInstant();
             JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
                     .subject(username)
                     .issuer(jwtProperties.issuer())
@@ -63,6 +65,9 @@ public class JwtTokenProvider {
     public JWTClaimsSet parseAndValidate(String token) {
         try {
             SignedJWT signedJWT = SignedJWT.parse(token);
+            if (!JWSAlgorithm.RS256.equals(signedJWT.getHeader().getAlgorithm())) {
+                throw new IllegalArgumentException("Unexpected JWT algorithm");
+            }
             JWSVerifier verifier = new RSASSAVerifier(publicKey);
 
             if (!signedJWT.verify(verifier)) {
@@ -70,8 +75,12 @@ public class JwtTokenProvider {
             }
 
             JWTClaimsSet claims = signedJWT.getJWTClaimsSet();
+            if (jwtProperties.issuer() != null && !jwtProperties.issuer().equals(claims.getIssuer())) {
+                throw new IllegalArgumentException("JWT issuer mismatch");
+            }
             Date expiration = claims.getExpirationTime();
-            if (expiration == null || expiration.before(new Date())) {
+            Date now = Date.from(clock.now().toInstant());
+            if (expiration == null || expiration.before(now)) {
                 throw new IllegalArgumentException("JWT has expired");
             }
             return claims;

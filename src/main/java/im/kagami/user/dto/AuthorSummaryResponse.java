@@ -1,23 +1,23 @@
-package im.kagami.post.dto;
+package im.kagami.user.dto;
 
 import im.kagami.user.domain.User;
 
 /**
- * Author card shown alongside posts on public pages. Deliberately narrow: no email, no bio, nothing
- * the reader does not need.
+ * Compact public author summary shared by posts and comments. Deliberately narrow: no email, no
+ * bio, nothing the reader does not need.
  */
-public record PostAuthorResponse(
+public record AuthorSummaryResponse(
         Long id,
         String username,
         String nickname,
         String avatarUrl
 ) {
 
-    public static PostAuthorResponse from(User user) {
+    public static AuthorSummaryResponse from(User user) {
         if (user == null) {
             return null;
         }
-        return new PostAuthorResponse(
+        return new AuthorSummaryResponse(
                 user.getId(),
                 user.getUsername(),
                 user.getNickname(),

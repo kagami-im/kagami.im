@@ -10,6 +10,7 @@ import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -45,7 +46,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         RateLimit methodLimit = handlerMethod.getMethodAnnotation(RateLimit.class);
         RateLimit limit = methodLimit != null
                 ? methodLimit
-                : handlerMethod.getBeanType().getAnnotation(RateLimit.class);
+                : AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getBeanType(), RateLimit.class);
         if (limit == null) {
             return true;
         }
@@ -72,7 +73,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         if (route == null) {
             route = request.getRequestURI();
         }
-        return KEY_PREFIX + route + ":" + clientIp(request);
+        return KEY_PREFIX + request.getMethod() + ":" + route + ":" + clientIp(request);
     }
 
     /**

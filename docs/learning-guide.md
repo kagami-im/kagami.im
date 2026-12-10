@@ -43,9 +43,9 @@
 - **异常收口**：`BusinessException` 与框架校验/系统异常统一在 `GlobalExceptionHandler` 处理。
 
 ### 2. 用户与安全（`security/`、`user/`）
-- **声明式匿名放行**：`@AnonymousAccess` 标注类或方法，`AnonymousUrlCollector` 启动时收集并交由 `SecurityConfig` 放行，新增公开接口零配置改动。
-- **防枚举与密码**：登录失败统一提示“用户名或密码错误”；BCrypt（强度 10）存储哈希；仅 `users.status = 0` 允许登录。
-- **限流**：`@RateLimit` + Bucket4j 按“路由模式 + 客户端 IP（支持 `X-Forwarded-For`）”限流；当前为 Caffeine 本地桶（`kagami.rate-limit.backend: local`），抽象了 `BucketProvider` 以便后续无缝切 Redis。
+- **声明式匿名放行**：`@AnonymousAccess` 标注类或方法，`AnonymousUrlCollector` 启动时按 `(HttpMethod, pattern)` 精确收集并交由 `SecurityConfig` 放行，避免同路径写接口（如 `POST /api/posts/{slugOrId}/comments`）被兄弟 `GET` 放行连带敞口。
+- **防枚举与密码**：登录失败统一提示“用户名或密码错误”；BCrypt（强度 10）存储哈希；仅 `users.status = 0`（`User.STATUS_ACTIVE`）允许登录；JWT 签发与校验统一注入 `Clock`，校验签名、`RS256` 算法、`iss` 与过期时间。
+- **限流**：`@RateLimit` + Bucket4j 按“HTTP 方法 + 路由模式 + 客户端 IP（支持 `X-Forwarded-For`）”限流；当前为 Caffeine 本地桶（`kagami.rate-limit.backend: local`），抽象了 `BucketProvider` 以便后续无缝切 Redis。
 
 ### 3. 内容模型（`post/`、Flyway `V2`–`V3`）
 - **`slug` 可空唯一**：PG 唯一索引允许多个 `NULL`，无 slug 文章走 ID 访问；服务层拒绝纯数字 slug（避免与 ID 命名空间冲突）。
@@ -58,9 +58,9 @@
 - **真实库集成测试**：`CommentApiControllerTest` 使用 Testcontainers 拉起 `postgres:18.4` + Flyway 全量迁移 + `@Transactional` 自动回滚；测试内直接用 `JwtTokenProvider` 签发 Token 以避开登录限流。
 
 ### 5. 公开站前端（`ui/`）
-- **单色相 OKLCH Token**：`ui/src/styles/tokens.css` 以 `--hue: 286` 驱动全站明暗双主题，组件零硬编码颜色。
-- **常驻黑胶播放器**：`App.vue` 并列常驻 `HomeView` 与 `VinylPlayer`；通过纯 CSS `calc()` 坐标实现全屏舞台与顶栏圆球的平滑形变，媒体流托管于 Cloudflare R2（`ui/public/playlist.json`）。
-- **可替换数据层**：本地 Markdown（`ui/src/content/posts/`）经 `ui/src/data/sources/local.ts` 预加载，对组件只暴露 `useArticlesStore()`，后续接入 `/api/posts` 仅替换数据源。
+- **午后 / 暮色 OKLCH Token**：`ui/src/styles/tokens.css` 以语义变量驱动午后浅色（暖象牙纸面 + 天空蓝主色 + 焦糖琥珀点缀）与暮色深色（柔和石板蓝）双主题，组件零硬编码颜色与零 `color-mix()`。
+- **常驻黑胶播放器与路由**：`App.vue` 常驻 `AppHeader`、`<RouterView>` 与 `VinylPlayer`；首页通过 `ResizeObserver` + rAF 测量 `.vinyl-stage-slot` 坐标停靠唱片台，双击空白处可平滑形变至全屏沉浸舞台，切至文章详情页时隐藏视觉层但保持音频不中断；媒体流托管于 Cloudflare R2（`ui/public/playlist.json`，支持 `VITE_MEDIA_BASE_URL` 本地离线覆盖）。
+- **可替换数据层**：本地 Markdown（`ui/src/content/posts/`）经 `ui/src/data/sources/local.ts` 预加载，对组件只暴露 `useArticlesStore()`，后续接入 `/api/posts` 仅替换数据源并补 Vite `/api` 代理。
 
 ---
 
@@ -68,23 +68,24 @@
 
 | 域 | 坑 | 一句话教训 | 仓库位置 |
 | --- | --- | --- | --- |
-| 后端 | MP 默认雪花 ID（~2^63）超出 JS 安全整数，JSON 到浏览器被舍入导致按 ID 查询/发布失败（含 JWT `user_id`） | 会往返浏览器的数值 ID 必须 `< 2^53`（`@TableId(type = IdType.AUTO)` 对齐 `bigserial`）或序列化为字符串 | `Post.java`、`JwtTokenProvider.java` |
-| 后端 | MP 分页拦截器未注册时不报错，静默退化为 `total = 0` | 全局基础设施一次性配齐；MP 3.5.9+ 分页依赖拆在 `mybatis-plus-jsqlparser` | `MybatisPlusConfig.java`、`pom.xml` |
-| 后端 | `LambdaQueryWrapper` 条件参数急切求值，`.like(cond, col, keyword.trim())` 在 `keyword` 为 null 时 NPE | 先归一化参数，再传入 wrapper | `PostService.pageMine` |
-| 后端 | `MetaObjectHandler` 不覆盖纯 wrapper 更新 | wrapper-only update 手动 `set(updatedAt)` | `PostService.update` |
-| 后端 | LIKE 查询未转义通配符，`100%` 命中任意后缀 | 用户输入进 LIKE 前转义 `%`、`_`、`\` | `PostService.escapeLike` |
-| 后端 | 反向代理下限流桶按代理 IP 共享 | 反向代理必须转发 `X-Forwarded-For` | `RateLimitInterceptor.java` |
-| 后端 | Boot 4 测试分包：`@AutoConfigureMockMvc` 移至 `spring-boot-starter-webmvc-test`，Jackson 3 包名为 `tools.jackson`，Testcontainers 1.x 需显式版本 | 升级 Boot 4 注意测试 starter 拆分与 Jackson 3 包路径 | `pom.xml`、`CommentApiControllerTest.java` |
-| 后端 | 集成测试无 `@Transactional` 回滚导致用例间数据污染 | 测试类加 `@Transactional` 自动回滚隔离 | `CommentApiControllerTest.java` |
-| 后端 | `@Valid` 校验错误映射进 `R.data` | 前端字段标红依赖该结构，勿随意改动 | `GlobalExceptionHandler.java` |
+| 后端 | MP 默认雪花 ID（~2^63）超出 JS 安全整数，JSON 到浏览器被舍入导致按 ID 查询/发布失败（含 JWT `user_id`） | 会往返浏览器的数值 ID 必须 `< 2^53`（`@TableId(type = IdType.AUTO)` 对齐 `bigserial`）或序列化为字符串 | `src/main/java/im/kagami/post/domain/Post.java`、`src/main/java/im/kagami/security/jwt/JwtTokenProvider.java` |
+| 后端 | MP 分页拦截器未注册时不报错，静默退化为 `total = 0` | 全局基础设施一次性配齐；MP 3.5.9+ 分页依赖拆在 `mybatis-plus-jsqlparser` | `src/main/java/im/kagami/data/config/MybatisPlusConfig.java`、`pom.xml` |
+| 后端 | `LambdaQueryWrapper` 条件参数急切求值，`.like(cond, col, keyword.trim())` 在 `keyword` 为 null 时 NPE | 先归一化参数，再传入 wrapper | `src/main/java/im/kagami/post/service/PostService.java` |
+| 后端 | `MetaObjectHandler` 不覆盖纯 wrapper 更新 | wrapper-only update 手动 `set(updatedAt)` | `src/main/java/im/kagami/post/service/PostService.java` |
+| 后端 | LIKE 查询未转义通配符，`100%` 命中任意后缀 | 用户输入进 LIKE 前转义 `%`、`_`、`\` | `src/main/java/im/kagami/post/service/PostService.java` |
+| 后端 | 匿名路径收集或限流 Key 忽略 HTTP 方法时，同路径 `GET`/`POST` 会互相放行或共用限流桶 | 匿名白名单按 `(HttpMethod, pattern)` 注册，限流 Key 包含 `request.getMethod()` | `src/main/java/im/kagami/security/config/AnonymousUrlCollector.java`、`src/main/java/im/kagami/security/ratelimit/RateLimitInterceptor.java` |
+| 后端 | 反向代理下限流桶按代理 IP 共享 | 反向代理必须转发并覆写 `X-Forwarded-For` | `src/main/java/im/kagami/security/ratelimit/RateLimitInterceptor.java` |
+| 后端 | Boot 4 测试分包：`@AutoConfigureMockMvc` 移至 `spring-boot-starter-webmvc-test`，Jackson 3 包名为 `tools.jackson`，Testcontainers 1.x 需显式版本 | 升级 Boot 4 注意测试 starter 拆分与 Jackson 3 包路径 | `pom.xml`、`src/test/java/im/kagami/comment/CommentApiControllerTest.java` |
+| 后端 | 集成测试无 `@Transactional` 回滚导致用例间数据污染 | 测试类加 `@Transactional` 自动回滚隔离 | `src/test/java/im/kagami/comment/CommentApiControllerTest.java` |
+| 后端 | `@Valid` 校验错误映射进 `R.data` | 前端字段标红依赖该结构，勿随意改动 | `src/main/java/im/kagami/common/exception/GlobalExceptionHandler.java` |
 | 数据库 | 已应用的 Flyway 迁移修改任意字节（含注释）导致 checksum mismatch 启动失败 | 已应用的 `V*.sql` 严格不可变，变更一律新增迁移 | `src/main/resources/db/migration/` |
 | 数据库 | 造数时无关联 `LATERAL` 只求值一次；同一 `SELECT` 两次 `random()` 产生脏数据 | 子查询须引用外层列；相关字段从同一随机源推导 | `docs/mock_data.sql` |
-| 前端 | 全局双击手势下，双击空白处触发浏览器选词高亮无关文本 | `body` 默认 `user-select: none`，仅对阅读正文加 `.selectable` 白名单 | `ui/src/style.css` |
-| 前端 | `100vw` 含滚动条宽度而 `fixed` 布局视口不含，停靠坐标偏出视口 | 在 `inset: 0` 的 fixed 容器内用 `left: calc(100% - ...)` | `ui/src/components/VinylPlayer.vue` |
-| 前端 | 形变两端含 `auto` 时无法 CSS 插值导致瞬移 | 两端用同一组可插值 `calc()` longhand，旋转动画放子元素避免争抢 `transform` | `ui/src/components/VinylPlayer.vue` |
-| 前端 | `pointer-events: none` 不阻止事件冒泡，子控件双击误触祖先手势 | 可交互子控件显式加 `@dblclick.stop` | `ui/src/components/VinylPlayer.vue` |
-| 前端 | 形态切换或飞行扫过静止指针时，事件驱动 hover 状态过期/误弹悬浮条 | 形态切换重置状态、飞行期抑制监听，落定后用 `matches(':hover')` 复核 | `ui/src/components/VinylPlayer.vue` |
-| 前端 | 重构模板遗漏 `ref` 绑定（`progressElRef`），拖动/seek 静默失效 | 改模板逐项核对 ref；静默 no-op 需靠运行时 DOM 验证定位 | `ui/src/components/VinylPlayer.vue` |
+| 前端 | 全局双击手势下，双击空白处触发浏览器选词高亮无关文本 | `body` 默认 `user-select: none`，仅对阅读正文与曲目标题加 `.selectable` 白名单 | `ui/src/style.css` |
+| 前端 | 唱片停靠位受滚动与异步歌单撑高影响，纯 CSS 坐标易偏移或滞后 | `HomeView` 用 `ResizeObserver`（同时观察唱片台与槽位）+ rAF 节流上报 `stageDockRect`，仅切换形态时开启 680ms 过渡 | `ui/src/views/HomeView.vue`、`ui/src/components/VinylPlayer.vue` |
+| 前端 | 形变两端含 `auto` 时无法 CSS 插值导致瞬移 | 两端用同一组可插值 longhand，旋转动画放子元素避免争抢 `transform` | `ui/src/components/VinylPlayer.vue` |
+| 前端 | `pointer-events: none` 不阻止事件冒泡，子控件双击误触祖先手势 | 可交互子控件显式加 `@dblclick.stop` | `ui/src/components/VinylPlayer.vue`、`ui/src/App.vue` |
+| 前端 | 进度条拖拽被系统打断缺少 `pointercancel`，或 Media Session `play`/`pause` 共用 `togglePlay` 导致状态反相 | 拖拽绑定 `@pointercancel` 释放 `scrubbing`；Media Session 分别绑定显式 `play`/`pause` | `ui/src/stores/audio.ts`、`ui/src/views/HomeView.vue` |
+| 前端 | 重构模板遗漏 `ref` 绑定（`progressElRef`），拖动/seek 静默失效 | 改模板逐项核对 ref；静默 no-op 需靠运行时 DOM 验证定位 | `ui/src/views/HomeView.vue` |
 | 前端 | 展开态全屏舞台背后页面仍可滚动，且 `scrollbar-gutter` 露出异色条 | 滚动锁挂根元素 `html.player-expanded { overflow: hidden; background: var(--color-intro-bg) }`，配合 `scrollbar-gutter: stable` 零回流 | `ui/src/stores/player.ts`、`ui/src/style.css` |
 | 工程化 | npm 全局 `omit=dev` 导致 `vue-tsc` 缺失；TS 6 弃用 `baseUrl` | 缺构建工具先查 npm 配置（`--include=dev`）；TS 6 `paths` 必须写 `./` 相对路径 | `ui/package.json`、`ui/tsconfig.app.json` |
 
@@ -92,15 +93,15 @@
 
 ## 知识点地图（仓库锚点）
 
-- **后端**：统一信封（`common/web/ResultWrapperAdvice.java`）、异常与分域错误码（`common/exception/`）、审计与时钟（`data/handler/`、`common/time/`）、JWT 与安全链（`security/`）、声明式匿名（`security/config/AnonymousUrlCollector.java`）、限流（`security/ratelimit/`）、文章与分页（`post/`、`data/config/MybatisPlusConfig.java`）、两层评论与集成测试（`comment/`、`src/test/java/im/kagami/comment/`）。
+- **后端**：统一信封（`common/web/ResultWrapperAdvice.java`）、异常与分域错误码（`common/exception/`）、审计与时钟（`data/handler/`、`common/time/`）、JWT 与安全链（`security/`）、声明式匿名（`security/config/AnonymousUrlCollector.java`）、限流（`security/ratelimit/`）、用户与通用作者 DTO（`user/`）、文章与分页（`post/`、`data/config/MybatisPlusConfig.java`）、两层评论与测试（`comment/`、`src/test/java/im/kagami/`）。
 - **数据库**：`bigserial`、应用侧 `timestamptz`、可空唯一索引（`V2`）、增量回填与排序索引（`V3`）、自引用级联（`V4`）、造数脚本（`docs/mock_data.sql`）。
-- **公开站 (`ui/`)**：单色相 OKLCH Token（`ui/src/styles/tokens.css`）、常驻唱片形变与 R2 歌单（`ui/src/components/VinylPlayer.vue`、`ui/public/playlist.json`）、本地 Markdown 可替换数据源（`ui/src/data/`）、详情切换与滚动恢复（`ui/src/views/HomeView.vue`、`ui/src/views/ArticleDetailView.vue`）、Pinia 状态（`ui/src/stores/`）。
+- **公开站 (`ui/`)**：午后/暮色 OKLCH Token（`ui/src/styles/tokens.css`）、常驻唱片形变与播放控制（`ui/src/components/VinylPlayer.vue`、`ui/src/components/TransportControls.vue`、`ui/public/playlist.json`）、本地 Markdown 可替换数据源（`ui/src/data/`）、路由与滚动恢复（`ui/src/router/index.ts`、`ui/src/views/HomeView.vue`、`ui/src/views/ArticleDetailView.vue`）、Pinia 状态与安全存储（`ui/src/stores/`、`ui/src/utils/storage.ts`）。
 
 ---
 
 ## 后续演进方向
 
-1. **测试补齐**：补充 `AuthController`、`UserController`、`PostPublicController`、`PostManageController` 与限流的单测/集成测试。
+1. **测试补齐**：补充 `AuthController`、`UserController`、`PostPublicController`、`PostManageController` 的集成测试。
 2. **CI 与部署**：GitHub Actions 跑 `mvnw verify` + `ui` 的 `npm run build`；`compose.yaml` 补后端服务编排。
-3. **前后端联调**：`ui/` 引入路由、接通导航/搜索、将 `src/data/sources/` 切换至后端真实 API。
+3. **前后端联调**：完善归档/标签/搜索与评论 UI，在 `ui/vite.config.ts` 配 `/api` 代理并将 `src/data/sources/` 切换至后端真实 API。
 4. **功能与性能**：PG 全文检索、浏览量/点赞、限流与列表缓存切 Redis。

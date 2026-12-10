@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useArticlesStore } from '../stores/articles'
-import { usePlayerStore } from '../stores/player'
 import { renderMarkdown } from '../data/markdown'
 
 const route = useRoute()
 const router = useRouter()
 const articlesStore = useArticlesStore()
-const playerStore = usePlayerStore()
 const { selectedArticle, articleBody, detailStatus } = storeToRefs(articlesStore)
 
+const currentSlug = computed(() => {
+  const param = route.params.slug
+  return Array.isArray(param) ? (param[0] ?? '') : (param ?? '')
+})
 const renderedHtml = computed(() => renderMarkdown(articleBody.value))
 const readProgress = ref(0)
 
@@ -26,10 +28,9 @@ const updateProgress = () => {
 }
 
 watch(
-  () => route.params.slug,
-  (slugParam) => {
-    const slug = Array.isArray(slugParam) ? slugParam[0] : slugParam
-    if (typeof slug === 'string' && slug.length > 0) {
+  currentSlug,
+  (slug) => {
+    if (slug.length > 0) {
       void articlesStore.loadArticleBySlug(slug)
     } else {
       articlesStore.clearArticle()
@@ -38,6 +39,12 @@ watch(
   },
   { immediate: true }
 )
+
+watch(detailStatus, (status) => {
+  if (status === 'ready') {
+    void nextTick(updateProgress)
+  }
+})
 
 onMounted(() => {
   updateProgress()
@@ -52,7 +59,7 @@ onBeforeUnmount(() => {
 })
 
 const goBack = () => {
-  if (window.history.length > 1) {
+  if (window.history.state?.back) {
     router.back()
   } else {
     void router.push({ name: 'home' })
@@ -61,7 +68,7 @@ const goBack = () => {
 </script>
 
 <template>
-  <main class="detail-page" :class="{ veiled: playerStore.form === 'expanded' }">
+  <main class="detail-page">
     <div
       v-if="detailStatus === 'ready'"
       class="reading-progress"
@@ -70,7 +77,7 @@ const goBack = () => {
     ></div>
 
     <div class="detail-shell">
-      <button type="button" class="back-button" @click="goBack" @dblclick.stop>← 返回</button>
+      <button type="button" class="back-button" @click="goBack">← 返回</button>
 
       <article v-if="detailStatus === 'ready' && selectedArticle" class="detail-article selectable">
         <header class="detail-header">
@@ -104,7 +111,7 @@ const goBack = () => {
         <button
           type="button"
           class="state-action"
-          @click="articlesStore.loadArticleBySlug(String(route.params.slug ?? ''))"
+          @click="articlesStore.loadArticleBySlug(currentSlug)"
         >
           重试
         </button>
@@ -117,16 +124,6 @@ const goBack = () => {
 .detail-page {
   min-height: 100vh;
   padding: calc(58px + var(--space-8)) var(--space-6) var(--space-16);
-  transition:
-    opacity var(--duration-slow) ease 0.06s,
-    transform var(--duration-slow) var(--ease-out) 0.06s,
-    filter var(--duration-slow) var(--ease-out) 0.06s;
-}
-
-.detail-page.veiled {
-  opacity: 0;
-  transform: translateY(14px);
-  filter: blur(6px);
 }
 
 .reading-progress {
@@ -394,17 +391,6 @@ const goBack = () => {
 
   .detail-article {
     padding: var(--space-6) var(--space-5);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .detail-page {
-    transition: opacity 0.2s ease;
-  }
-
-  .detail-page.veiled {
-    transform: none;
-    filter: none;
   }
 }
 </style>

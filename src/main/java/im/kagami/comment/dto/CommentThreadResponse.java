@@ -1,7 +1,7 @@
 package im.kagami.comment.dto;
 
 import im.kagami.comment.domain.Comment;
-import im.kagami.post.dto.PostAuthorResponse;
+import im.kagami.user.dto.AuthorSummaryResponse;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -14,11 +14,11 @@ public record CommentThreadResponse(
         Long id,
         String content,
         OffsetDateTime createdAt,
-        PostAuthorResponse author,
+        AuthorSummaryResponse author,
         List<CommentThreadResponse> replies
 ) {
 
-    public static CommentThreadResponse of(Comment comment, PostAuthorResponse author, List<CommentThreadResponse> replies) {
+    public static CommentThreadResponse from(Comment comment, AuthorSummaryResponse author, List<CommentThreadResponse> replies) {
         return new CommentThreadResponse(
                 comment.getId(),
                 comment.getContent(),

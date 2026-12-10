@@ -44,9 +44,16 @@ public class SecurityConfig {
                 .cors(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(entryPoint))
-                .authorizeHttpRequests(registry -> registry
-                        .requestMatchers(anonymousUrlCollector.getAnonymousUrls()).permitAll()
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(registry -> {
+                    for (AnonymousUrlCollector.AnonymousEndpoint endpoint : anonymousUrlCollector.getAnonymousEndpoints()) {
+                        if (endpoint.method() == null) {
+                            registry.requestMatchers(endpoint.pattern()).permitAll();
+                        } else {
+                            registry.requestMatchers(endpoint.method(), endpoint.pattern()).permitAll();
+                        }
+                    }
+                    registry.anyRequest().authenticated();
+                })
                 .addFilterBefore(new JwtAuthenticationFilter(tokenProvider, jwtProperties),
                         UsernamePasswordAuthenticationFilter.class)
                 .build();

@@ -28,7 +28,7 @@ kagami/
 │   ├── common/        # R envelope, PageResponse, GlobalExceptionHandler/ErrorCode, CurrentUser, Clock
 │   ├── data/          # MyBatis-Plus pagination plugin, AuditMetaObjectHandler
 │   ├── security/      # JWT filter/keys, AuthController, @AnonymousAccess, @RateLimit (Bucket4j)
-│   ├── user/          # users table, /api/me
+│   ├── user/          # users table, /api/me, shared AuthorSummaryResponse
 │   ├── post/          # posts/tags tables, public read API, author management API
 │   ├── comment/       # two-level comment threads, public & moderation APIs
 │   └── KagamiApplication.java
@@ -37,8 +37,9 @@ kagami/
 │   ├── db/migration/  # Immutable Flyway scripts: V1 users → V2 posts/tags → V3 post extras → V4 comments
 │   ├── mapper/        # MyBatis XML mappers (User, Post, Tag, PostTag)
 │   └── keys/          # RSA key pair (private_key.pem is gitignored)
-├── src/test/java/im/kagami/comment/
-│   └── CommentApiControllerTest.java
+├── src/test/java/im/kagami/
+│   ├── comment/       # CommentApiControllerTest (Testcontainers + MockMvc)
+│   └── security/      # Unit tests for JWT, @AnonymousAccess, and @RateLimit
 ├── ui/                # Vue 3 public site (see ui/README.md)
 ├── compose.yaml       # Local PostgreSQL 18.4
 ├── docs/              # learning-guide.md (design notes & pitfalls), mock_data.sql
@@ -76,7 +77,7 @@ Prerequisites: JDK 25, Docker, Node.js >= 20.19 (Vite 8).
    ```bash
    psql -h localhost -U kagami -d kagami -f docs/mock_data.sql
    ```
-   Seeds 1,000 users (`user0001`–`user1000`, password `12345678`), 40 posts, and 10 tags.
+   Seeds 1,000 users (`user0001`–`user1000`, password `12345678`), 40 posts (with V3 extras), 10 tags, and sample comment threads.
 
 ## API Overview
 
@@ -107,8 +108,8 @@ All responses are wrapped by `ResultWrapperAdvice` as `{ "code": 200, "msg": "su
 
 ## Auth & Rate Limiting
 
-- **Auth**: Stateless RS256 JWT (`jwt.expiration-in: 900`s, no refresh); sessions and CSRF/CORS are disabled. Endpoints annotated with `@AnonymousAccess` are collected at startup by `AnonymousUrlCollector`; all other routes require JWT. Passwords use BCrypt (strength 10); only `users.status = 0` (active) can log in.
-- **Rate limiting**: `@RateLimit` + Bucket4j token buckets per client IP (`X-Forwarded-For` aware) and route (e.g. login 5/min, register 3/min). Returns `429` with `R` body and `Retry-After`. Buckets live in Caffeine (`kagami.rate-limit.backend: local`) behind `BucketProvider` for future Redis swap.
+- **Auth**: Stateless RS256 JWT (`jwt.expiration-in: 900`s, no refresh; `iss`, `RS256`, and expiration validated via injected `Clock`); sessions and CSRF/CORS are disabled. Endpoints annotated with `@AnonymousAccess` are collected at startup by `AnonymousUrlCollector` as exact `(HttpMethod, pattern)` pairs; all other routes require JWT. Passwords use BCrypt (strength 10); only `users.status = 0` (active) can log in.
+- **Rate limiting**: `@RateLimit` + Bucket4j token buckets per HTTP method, route pattern, and client IP (`X-Forwarded-For` aware): login 5/min, register 3/min, public posts/tags 120/min, public comments GET 60/min / POST 30/min. Returns `429` with `R` body and `Retry-After`. Buckets live in Caffeine (`kagami.rate-limit.backend: local`) behind `BucketProvider` for future Redis swap.
 
 ## Configuration
 
@@ -117,9 +118,11 @@ All responses are wrapped by `ResultWrapperAdvice` as `{ "code": 200, "msg": "su
 | `SPRING_PROFILES_ACTIVE` | Active profile (`dev` / `prod`) | `dev` |
 | `DB_HOST` / `DB_PORT` / `DB_NAME` | Database address (`prod`) | `localhost` / `5432` / `kagami` |
 | `DB_USERNAME` / `DB_PASSWORD` | Database credentials (`prod`) | `kagami` / `123456` |
+| `JWT_PRIVATE_KEY_LOCATION` / `JWT_PUBLIC_KEY_LOCATION` | External RSA PEM paths (`prod`) | `classpath:keys/{private,public}_key.pem` |
 | `POSTGRES_*` | Container bootstrap (`compose.yaml`) | `kagami` / `123456` |
+| `VITE_MEDIA_BASE_URL` | Offline media base URL (`ui/.env.development.local`) | *(unset, uses `r2.kagami.im`)* |
 
-Production notes: set `SPRING_PROFILES_ACTIVE=prod`, mount/inject RSA keys outside the JAR, and baseline Flyway manually (`baseline-on-migrate: false` in prod).
+Production notes: set `SPRING_PROFILES_ACTIVE=prod`, point `JWT_*_KEY_LOCATION` to mounted PEM files outside the JAR (e.g. `file:/etc/kagami/private_key.pem`), and baseline Flyway manually (`baseline-on-migrate: false` in prod).
 
 ## Common Commands
 

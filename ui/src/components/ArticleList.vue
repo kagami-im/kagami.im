@@ -2,8 +2,8 @@
 import { storeToRefs } from 'pinia'
 import { useArticlesStore } from '../stores/articles'
 
-const store = useArticlesStore()
-const { articles, listStatus } = storeToRefs(store)
+const articlesStore = useArticlesStore()
+const { articles, listStatus } = storeToRefs(articlesStore)
 </script>
 
 <template>
@@ -22,7 +22,7 @@ const { articles, listStatus } = storeToRefs(store)
 
     <div v-else-if="listStatus === 'error'" class="list-status">
       <span>文章加载失败</span>
-      <button type="button" class="retry-button" @click="store.loadArticles(true)">重试</button>
+      <button type="button" class="retry-button" @click="articlesStore.loadArticles(true)">重试</button>
     </div>
 
     <p v-else-if="listStatus === 'ready' && articles.length === 0" class="list-status">

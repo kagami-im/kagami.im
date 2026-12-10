@@ -15,6 +15,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -44,11 +46,14 @@ public class AuthService {
         // The provider only proved the password; the account state lives on our entity, so one
         // lookup turns the authenticated name into the id the token carries.
         User user = userService.getUser(authentication.getName());
-        if (user.getStatus() != null && user.getStatus() != 0) {
+        if (user == null) {
+            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+        }
+        if (user.getStatus() != null && !Objects.equals(user.getStatus(), User.STATUS_ACTIVE)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "Account is disabled");
         }
 
-        String token = jwtTokenProvider.generateToken(user.getId(), username);
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
         return new LoginResponse(token, jwtProperties.expirationIn());
     }
 
@@ -56,17 +61,18 @@ public class AuthService {
      * @throws BusinessException {@code USERNAME_EXISTS} when the name is already taken
      */
     public void register(String username, String password, String nickname) {
+        String trimmedUsername = username.trim();
         // Check-then-insert races on concurrent registrations: the unique index gets the last word
         // and surfaces as a 500. Same known limitation as TagService.findOrCreateByNames.
-        if (userService.getUser(username) != null) {
-            throw new BusinessException(ErrorCode.USERNAME_EXISTS, "Username already taken: " + username);
+        if (userService.getUser(trimmedUsername) != null) {
+            throw new BusinessException(ErrorCode.USERNAME_EXISTS, "Username already taken: " + trimmedUsername);
         }
 
         User user = new User();
-        user.setUsername(username);
+        user.setUsername(trimmedUsername);
         user.setPasswordHash(passwordEncoder.encode(password));
-        user.setNickname(nickname == null || nickname.isBlank() ? username : nickname);
-        user.setStatus(0);
+        user.setNickname(nickname == null || nickname.isBlank() ? trimmedUsername : nickname.trim());
+        user.setStatus(User.STATUS_ACTIVE);
 
         userService.register(user);
     }

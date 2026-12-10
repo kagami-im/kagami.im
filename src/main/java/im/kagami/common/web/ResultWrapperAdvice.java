@@ -48,6 +48,7 @@ public class ResultWrapperAdvice implements ResponseBodyAdvice<Object> {
             return R.success();
         }
         if (body instanceof String str) {
+            response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
             return objectMapper.writeValueAsString(R.success(str));
         }
         return R.success(body);

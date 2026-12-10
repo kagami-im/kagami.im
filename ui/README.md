@@ -21,7 +21,7 @@ VITE_MEDIA_BASE_URL=/audio
 
 ```text
 src/
-├── main.ts                  # applies saved theme before mount, registers Pinia & Vue Router, mounts App
+├── main.ts                  # imports global styles, registers Pinia & Vue Router, mounts App
 ├── App.vue                  # keeps AppHeader, RouterView (with unified dblclick-to-expand), and VinylPlayer mounted
 ├── router/
 │   └── index.ts             # routes: / (HomeView), /posts/:slug (ArticleDetailView), fallback -> /
@@ -40,13 +40,16 @@ src/
 │   ├── player.ts            # player form ('expanded' | 'mini') and home listening-desk platter slot rect
 │   ├── playlist.ts          # track queue from /playlist.json (with retry & optional VITE_MEDIA_BASE_URL), index & loop mode
 │   └── theme.ts             # isDark flag, toggles html.dark
+├── utils/
+│   └── storage.ts           # safe localStorage read/write helpers
 ├── styles/tokens.css        # afternoon light & dusk dark OKLCH palette, glass surfaces, offline CJK/Latin font stacks, motion tokens
 ├── style.css                # reset, base typography, ambient backdrop, .selectable opt-in, root scroll lock, reduced-motion base
 ├── views/
 │   ├── HomeView.vue         # afternoon listening desk (stage vinyl slot + track console + inline queue) + 1080px shelf
-│   └── ArticleDetailView.vue # route-driven Markdown reader (.selectable, reading progress hairline, veiled reveal)
+│   └── ArticleDetailView.vue # route-driven Markdown reader (.selectable, reading progress hairline)
 └── components/
     ├── VinylPlayer.vue      # persistent vinyl morph shell: home desk platter slot <-> full-screen immersive stage
+    ├── TransportControls.vue # shared prev/play-pause/next circular transport buttons (desk & stage variants)
     ├── AppHeader.vue        # fixed book-header nav (frosted on scroll/detail)
     ├── ArticleList.vue      # numbered hairline article index reading from useArticlesStore()
     └── ProfileCard.vue      # quiet desk corner with cross-fading day/dusk avatar and contact link
@@ -63,7 +66,7 @@ public/
 - **Afternoon & Dusk OKLCH (`src/styles/tokens.css`)**: Light mode uses warm ivory paper surfaces with sky-blue (`--color-primary`) and warm amber (`--color-accent-warm`) accents; dark mode shifts to soft slate-blue dusk (never harsh pure black). `:root` and `:root.dark` share identical semantic token names, so components never branch on theme mode.
 - **Strict token rule**: no hex colors or `color-mix()` in components — tune colors only in `tokens.css`.
 - **Offline typography**: `--font-serif`, `--font-sans`, and `--font-mono` use local CJK + Latin system stacks with `tabular-nums` for track numbers, timestamps, and dates (zero external font CDN requests).
-- **Theme persistence**: `useThemeStore` persists `kagami-ui:dark` and toggles `html.dark`; `main.ts` applies it before mount (falling back to `prefers-color-scheme`) to prevent FOUC.
+- **Theme persistence**: `useThemeStore` persists `kagami-ui:dark` (via `utils/storage.ts`) and toggles `html.dark`; an inline pre-paint script in `index.html` applies it before first paint (falling back to `prefers-color-scheme`) to prevent FOUC.
 - **Reduced motion**: views, transitions, and `VinylPlayer` respect `@media (prefers-reduced-motion: reduce)` by disabling blur/translate reveals and vinyl spin.
 
 ### State, Routing & Data Layer
@@ -72,7 +75,7 @@ public/
   - `articles.ts` — async `loadArticles()` / `loadArticleBySlug(slug)` with `listStatus` (`'idle' | 'loading' | 'ready' | 'error'`) and `detailStatus` (`'idle' | 'loading' | 'ready' | 'not-found' | 'error'`).
   - `audio.ts` — single `<audio>` playback controller bound by `VinylPlayer` and shared with `HomeView`.
   - `player.ts` — `form` (`'expanded'` on first visit to `/`, persisted as `kagami-ui:player-form`, always `'mini'` on inner routes) and `stageDockRect` measured from `HomeView`.
-  - `playlist.ts` — fetches `/playlist.json` via `loadPlaylist()` (retryable), supports optional `VITE_MEDIA_BASE_URL` override for offline development, tracks `status`, `index`, and `loopMode` (`'all' | 'one'`), persisted as `kagami-ui:playlist-state`.
+  - `playlist.ts` — fetches `/playlist.json` via `loadPlaylist()` (retryable), supports optional `VITE_MEDIA_BASE_URL` override for offline development, tracks `status` (`'loading' | 'ready' | 'error'`), `index`, and `loopMode` (`'all' | 'one'`), persisted as `kagami-ui:playlist-state`.
   - `theme.ts` — `isDark` (`kagami-ui:dark`).
 - **Swappable async article source**: components only talk to `useArticlesStore()`, which reads async Promise functions from `src/data/sources/index.ts`. Wiring `/api/posts` later only replaces the source implementation.
 
@@ -85,4 +88,4 @@ public/
 
 ## Pending Work
 
-Additional navigation pages (archives, tags), search, comments UI, and live backend API integration are not wired yet.
+Additional navigation pages (archives, tags), search, comments UI, and live backend API integration are not wired yet. When wiring `src/data/sources/` to the Spring Boot backend, add a Vite `/api` proxy in `vite.config.ts` and adapt `Article` / `ArticleDetail` to the backend `R<PageResponse<PostSummaryResponse>>` and `R<PostDetailResponse>` shapes (including `id`, `author`, structured `tags`, and single-request detail loading).

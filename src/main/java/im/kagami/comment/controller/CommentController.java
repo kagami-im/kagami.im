@@ -1,16 +1,14 @@
 package im.kagami.comment.controller;
 
 import im.kagami.comment.dto.CommentThreadResponse;
-import im.kagami.comment.service.CommentService;
-import im.kagami.comment.domain.Comment;
 import im.kagami.comment.dto.CreateCommentRequest;
+import im.kagami.comment.service.CommentService;
 import im.kagami.common.security.CurrentUserProvider;
 import im.kagami.post.service.PostService;
 import im.kagami.security.annotation.AnonymousAccess;
 import im.kagami.security.ratelimit.annotation.RateLimit;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

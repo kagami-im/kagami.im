@@ -12,6 +12,11 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
 
+jwt:
+  rsa:
+    private-key-location: ${JWT_PRIVATE_KEY_LOCATION:classpath:keys/private_key.pem}
+    public-key-location: ${JWT_PUBLIC_KEY_LOCATION:classpath:keys/public_key.pem}
+
 logging:
   level:
     im.kagami: info

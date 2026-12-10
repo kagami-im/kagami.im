@@ -103,14 +103,6 @@ const { isDark } = storeToRefs(themeStore)
   transition: color var(--duration-base) ease;
 }
 
-.identity-mode {
-  margin-top: 2px;
-  color: var(--color-text-faint);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  transition: color var(--duration-base) ease;
-}
-
 .corner-links {
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);

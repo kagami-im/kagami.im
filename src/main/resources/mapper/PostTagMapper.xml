@@ -19,7 +19,7 @@
 
     <resultMap id="PostTagRowResultMap" type="im.kagami.post.domain.PostTagRow">
         <id     column="post_id"  property="postId"/>
-        <result column="tag_id"   property="tagId"/>
+        <id     column="tag_id"   property="tagId"/>
         <result column="tag_name" property="tagName"/>
     </resultMap>
 

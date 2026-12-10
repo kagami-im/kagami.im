@@ -16,6 +16,10 @@ import java.time.OffsetDateTime;
 @TableName("users")
 @Data
 public class User {
+
+    public static final int STATUS_ACTIVE = 0;
+    public static final int STATUS_BANNED = 1;
+
     /** Database-assigned (bigserial); see Post.id for why not snowflake. */
     @TableId(type = IdType.AUTO)
     private Long id;

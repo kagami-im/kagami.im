@@ -11,7 +11,6 @@ import im.kagami.post.domain.Post;
 import im.kagami.post.domain.Tag;
 import im.kagami.post.dto.ArchiveItemResponse;
 import im.kagami.post.dto.CreatePostRequest;
-import im.kagami.post.dto.PostAuthorResponse;
 import im.kagami.post.dto.PostDetailResponse;
 import im.kagami.post.dto.PostManageDetailResponse;
 import im.kagami.post.dto.PostManageItemResponse;
@@ -19,13 +18,16 @@ import im.kagami.post.dto.PostSummaryResponse;
 import im.kagami.post.dto.UpdatePostRequest;
 import im.kagami.post.mapper.PostMapper;
 import im.kagami.user.domain.User;
+import im.kagami.user.dto.AuthorSummaryResponse;
 import im.kagami.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,7 +56,7 @@ public class PostService {
         Map<Long, List<Tag>> tags = tagService.tagsByPostIds(postIds(posts));
         List<PostSummaryResponse> items = posts.stream()
                 .map(post -> PostSummaryResponse.from(post,
-                        PostAuthorResponse.from(authors.get(post.getAuthorId())),
+                        AuthorSummaryResponse.from(authors.get(post.getAuthorId())),
                         tags.getOrDefault(post.getId(), List.of())))
                 .toList();
         return PageResponse.of(result.getCurrent(), result.getSize(), result.getTotal(), items);
@@ -69,7 +71,7 @@ public class PostService {
     public PostDetailResponse getPublished(String slugOrId) {
         Post post = findPublishedOrThrow(slugOrId);
         return PostDetailResponse.from(post,
-                PostAuthorResponse.from(userService.getById(post.getAuthorId())), tagsOf(post.getId()));
+                AuthorSummaryResponse.from(userService.getById(post.getAuthorId())), tagsOf(post.getId()));
     }
 
     /** Every published post in minimal form, newest first; the archive page groups it by month. */
@@ -99,7 +101,8 @@ public class PostService {
                 .eq(Post::getAuthorId, authorId)
                 .eq(status != null, Post::getStatus, status)
                 .like(search != null, Post::getTitle, escapeLike(search))
-                .orderByDesc(Post::getUpdatedAt));
+                .orderByDesc(Post::getUpdatedAt)
+                .orderByDesc(Post::getId));
         List<Post> posts = result.getRecords();
         Map<Long, List<Tag>> tags = tagService.tagsByPostIds(postIds(posts));
         List<PostManageItemResponse> items = posts.stream()
@@ -179,14 +182,15 @@ public class PostService {
     @Transactional
     public void publish(Long id, long authorId) {
         Post post = requireOwnedPost(id, authorId);
-        if (post.getStatus() == Post.STATUS_PUBLISHED) {
+        if (Objects.equals(post.getStatus(), Post.STATUS_PUBLISHED)) {
             return;
         }
+        OffsetDateTime now = clock.now();
         postMapper.update(null, new LambdaUpdateWrapper<Post>()
                 .eq(Post::getId, id)
                 .set(Post::getStatus, Post.STATUS_PUBLISHED)
-                .set(Post::getPublishedAt, clock.now())
-                .set(Post::getUpdatedAt, clock.now()));
+                .set(Post::getPublishedAt, now)
+                .set(Post::getUpdatedAt, now));
     }
 
     /**
@@ -204,12 +208,12 @@ public class PostService {
      *
      * @return the post, for callers that continue working with it
      */
-    public Post requireOwnedPost(Long id, Long authorId) {
+    public Post requireOwnedPost(Long id, long authorId) {
         Post post = postMapper.selectById(id);
         if (post == null) {
             throw new BusinessException(ErrorCode.POST_NOT_FOUND, "No such post: " + id);
         }
-        if (!post.getAuthorId().equals(authorId)) {
+        if (!Objects.equals(post.getAuthorId(), authorId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "You are not the author of this post");
         }
         return post;

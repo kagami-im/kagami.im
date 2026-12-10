@@ -42,7 +42,7 @@ public class UserService {
         if (ids.isEmpty()) {
             return Map.of();
         }
-        return userMapper.selectBatchIds(ids).stream()
+        return userMapper.selectByIds(ids).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
     }
 

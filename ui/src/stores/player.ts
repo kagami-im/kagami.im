@@ -1,14 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
+import { readStorage, writeStorage } from '../utils/storage'
 
 export type PlayerForm = 'expanded' | 'mini'
 
 export interface DockRect {
   top: number
   left: number
-  right: number
   width: number
-  height: number
 }
 
 const STORAGE_KEY = 'kagami-ui:player-form'
@@ -19,7 +18,7 @@ function loadInitialForm(): PlayerForm {
   if (window.location.pathname !== '/') {
     return 'mini'
   }
-  const saved = localStorage.getItem(STORAGE_KEY)
+  const saved = readStorage(STORAGE_KEY)
   if (saved === 'mini' || saved === 'expanded') {
     return saved
   }
@@ -43,13 +42,13 @@ export const usePlayerStore = defineStore('player', () => {
 
   const expandPlayer = () => {
     form.value = 'expanded'
-    localStorage.setItem(STORAGE_KEY, 'expanded')
+    writeStorage(STORAGE_KEY, 'expanded')
   }
 
   const collapsePlayer = (persist = true) => {
     form.value = 'mini'
     if (persist) {
-      localStorage.setItem(STORAGE_KEY, 'mini')
+      writeStorage(STORAGE_KEY, 'mini')
     }
   }
 

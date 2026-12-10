@@ -2,6 +2,7 @@ package im.kagami.post.dto;
 
 import im.kagami.post.domain.Post;
 import im.kagami.post.domain.Tag;
+import im.kagami.user.dto.AuthorSummaryResponse;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -20,11 +21,11 @@ public record PostSummaryResponse(
         Boolean pinned,
         Integer readingMinutes,
         OffsetDateTime publishedAt,
-        PostAuthorResponse author,
+        AuthorSummaryResponse author,
         List<PostTagResponse> tags
 ) {
 
-    public static PostSummaryResponse from(Post post, PostAuthorResponse author, List<Tag> tags) {
+    public static PostSummaryResponse from(Post post, AuthorSummaryResponse author, List<Tag> tags) {
         return new PostSummaryResponse(
                 post.getId(),
                 post.getSlug(),

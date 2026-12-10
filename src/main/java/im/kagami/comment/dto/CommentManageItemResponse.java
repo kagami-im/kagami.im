@@ -1,7 +1,7 @@
 package im.kagami.comment.dto;
 
 import im.kagami.comment.domain.Comment;
-import im.kagami.post.dto.PostAuthorResponse;
+import im.kagami.user.dto.AuthorSummaryResponse;
 
 import java.time.OffsetDateTime;
 
@@ -13,10 +13,10 @@ public record CommentManageItemResponse(
         /** 0 = visible, 1 = hidden. */
         Integer status,
         OffsetDateTime createdAt,
-        PostAuthorResponse author
+        AuthorSummaryResponse author
 ) {
 
-    public static CommentManageItemResponse from(Comment comment, PostAuthorResponse author) {
+    public static CommentManageItemResponse from(Comment comment, AuthorSummaryResponse author) {
         return new CommentManageItemResponse(
                 comment.getId(),
                 comment.getParentId(),

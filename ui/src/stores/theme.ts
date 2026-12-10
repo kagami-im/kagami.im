@@ -1,11 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
+import { readStorage, writeStorage } from '../utils/storage'
 
 const STORAGE_KEY = 'kagami-ui:dark'
 
 function loadIsDark(): boolean {
-  if (localStorage.getItem(STORAGE_KEY) !== null) {
-    return localStorage.getItem(STORAGE_KEY) === 'true'
+  const saved = readStorage(STORAGE_KEY)
+  if (saved !== null) {
+    return saved === 'true'
   }
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
@@ -24,7 +26,7 @@ export const useThemeStore = defineStore('theme', () => {
 
   const toggleTheme = () => {
     isDark.value = !isDark.value
-    localStorage.setItem(STORAGE_KEY, String(isDark.value))
+    writeStorage(STORAGE_KEY, String(isDark.value))
   }
 
   return { isDark, toggleTheme }

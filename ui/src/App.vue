@@ -21,7 +21,6 @@ const DBLCLICK_IGNORE_SELECTOR = [
   '.listening-desk',
   '.article-index',
   '.desk-corner',
-  '.detail-article',
 ].join(', ')
 
 // Only allow double-clicking into the full-screen vinyl stage on the home page.

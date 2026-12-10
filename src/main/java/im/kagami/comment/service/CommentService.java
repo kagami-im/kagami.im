@@ -9,9 +9,9 @@ import im.kagami.comment.mapper.CommentMapper;
 import im.kagami.common.exception.BusinessException;
 import im.kagami.common.exception.ErrorCode;
 import im.kagami.common.time.Clock;
-import im.kagami.post.dto.PostAuthorResponse;
 import im.kagami.post.service.PostService;
 import im.kagami.user.domain.User;
+import im.kagami.user.dto.AuthorSummaryResponse;
 import im.kagami.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +21,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -59,28 +60,28 @@ public class CommentService {
         Map<Long, List<Comment>> repliesByParent = replies.stream()
                 .collect(Collectors.groupingBy(Comment::getParentId));
         return topLevel.stream()
-                .map(top -> CommentThreadResponse.of(
+                .map(top -> CommentThreadResponse.from(
                         top,
-                        PostAuthorResponse.from(authors.get(top.getAuthorId())),
+                        AuthorSummaryResponse.from(authors.get(top.getAuthorId())),
                         repliesByParent.getOrDefault(top.getId(), List.of()).stream()
-                                .map(reply -> CommentThreadResponse.of(
+                                .map(reply -> CommentThreadResponse.from(
                                         reply,
-                                        PostAuthorResponse.from(authors.get(reply.getAuthorId())),
+                                        AuthorSummaryResponse.from(authors.get(reply.getAuthorId())),
                                         List.of()))
                                 .toList()))
                 .toList();
     }
 
     /**
-     * Creates a top-level comment or a reply. The post must be published; a parentId must point at
-     * a visible top-level comment of the same post (replies to replies are rejected). The created
-     * comment comes back in its public shape (no moderation fields).
+     * Creates a top-level comment or a reply. Callers must ensure the target post is published; a
+     * parentId must point at a visible top-level comment of the same post (replies to replies are
+     * rejected). The created comment comes back in its public shape (no moderation fields).
      */
     @Transactional
     public CommentThreadResponse create(Long postId, Long parentId, Long authorId, String content) {
         if (parentId != null) {
             Comment parent = requireComment(parentId);
-            if (!parent.getPostId().equals(postId) || parent.getStatus() != Comment.STATUS_VISIBLE) {
+            if (!parent.getPostId().equals(postId) || !Objects.equals(parent.getStatus(), Comment.STATUS_VISIBLE)) {
                 throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND,
                         "No such comment to reply to: " + parentId);
             }
@@ -96,8 +97,8 @@ public class CommentService {
         comment.setContent(content.trim());
         comment.setStatus(Comment.STATUS_VISIBLE);
         commentMapper.insert(comment);
-        return CommentThreadResponse.of(comment,
-                PostAuthorResponse.from(userService.getById(authorId)), List.of());
+        return CommentThreadResponse.from(comment,
+                AuthorSummaryResponse.from(userService.getById(authorId)), List.of());
     }
 
     /** Moderation list for a post's author: every comment, hidden ones included. */
@@ -107,10 +108,11 @@ public class CommentService {
                 .eq(Comment::getPostId, postId)
                 .orderByAsc(Comment::getCreatedAt)
                 .orderByAsc(Comment::getId));
-        Map<Long, User> authors = userService.mapByIds(comments.stream().map(Comment::getAuthorId).toList());
+        Map<Long, User> authors = userService.mapByIds(
+                comments.stream().map(Comment::getAuthorId).distinct().toList());
         return comments.stream()
                 .map(comment -> CommentManageItemResponse.from(comment,
-                        PostAuthorResponse.from(authors.get(comment.getAuthorId()))))
+                        AuthorSummaryResponse.from(authors.get(comment.getAuthorId()))))
                 .toList();
     }
 

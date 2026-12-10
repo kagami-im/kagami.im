@@ -21,6 +21,7 @@ export const useAudioStore = defineStore('audio', () => {
   const duration = ref(0)
   const playbackError = ref(false)
   const pendingPlay = ref(false)
+  let trackPlayRequestId = 0
 
   const scrubbing = ref(false)
   const scrubPercent = ref(0)
@@ -43,13 +44,35 @@ export const useAudioStore = defineStore('audio', () => {
     console.error('Audio playback error', audioEl.value?.error)
   }
 
-  const onAudioPlay = () => {
+  const handleAudioPlay = () => {
     isPlaying.value = true
     playbackError.value = false
   }
 
-  const onAudioPause = () => {
+  const handleAudioPause = () => {
     isPlaying.value = false
+  }
+
+  const play = async () => {
+    const audio = audioEl.value
+    if (!audio || !audio.paused) {
+      return
+    }
+    try {
+      await audio.play()
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        return
+      }
+      console.error('Playback failed', e)
+    }
+  }
+
+  const pause = () => {
+    const audio = audioEl.value
+    if (audio && !audio.paused) {
+      audio.pause()
+    }
   }
 
   const togglePlay = async () => {
@@ -58,13 +81,9 @@ export const useAudioStore = defineStore('audio', () => {
       return
     }
     if (audio.paused) {
-      try {
-        await audio.play()
-      } catch (e) {
-        console.error('Playback failed', e)
-      }
+      await play()
     } else {
-      audio.pause()
+      pause()
     }
   }
 
@@ -134,6 +153,9 @@ export const useAudioStore = defineStore('audio', () => {
       return null
     }
     const rect = track.getBoundingClientRect()
+    if (rect.width <= 0) {
+      return null
+    }
     return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
   }
 
@@ -174,6 +196,10 @@ export const useAudioStore = defineStore('audio', () => {
     currentTime.value = audio.currentTime
   }
 
+  const cancelScrub = () => {
+    scrubbing.value = false
+  }
+
   const handleProgressKeydown = (event: KeyboardEvent) => {
     const audio = audioEl.value
     if (!audio || !Number.isFinite(duration.value) || duration.value <= 0) {
@@ -211,10 +237,10 @@ export const useAudioStore = defineStore('audio', () => {
       return
     }
     navigator.mediaSession.setActionHandler('play', () => {
-      void togglePlay()
+      void play()
     })
     navigator.mediaSession.setActionHandler('pause', () => {
-      void togglePlay()
+      pause()
     })
     navigator.mediaSession.setActionHandler('previoustrack', () => playPrev())
     navigator.mediaSession.setActionHandler('nexttrack', () => playNext())
@@ -245,22 +271,28 @@ export const useAudioStore = defineStore('audio', () => {
     playbackError.value = false
 
     if (!prev) {
+      pendingPlay.value = false
       return
     }
     const audio = audioEl.value
     if (!audio) {
+      pendingPlay.value = false
       return
     }
+    const requestId = ++trackPlayRequestId
     const shouldPlay = pendingPlay.value || isPlaying.value
     pendingPlay.value = false
     isPlaying.value = false
     currentTime.value = 0
     duration.value = 0
     await nextTick()
-    if (shouldPlay) {
+    if (shouldPlay && requestId === trackPlayRequestId) {
       try {
         await audio.play()
       } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') {
+          return
+        }
         console.error('Playback failed', e)
       }
     }
@@ -280,23 +312,25 @@ export const useAudioStore = defineStore('audio', () => {
     isPlaying,
     currentTime,
     duration,
-    scrubbing,
     displayPercent,
     playbackError,
     bindAudioElement,
+    play,
+    pause,
     togglePlay,
     playTrack,
     playPrev,
     playNext,
     handleEnded,
     handleAudioError,
-    onAudioPlay,
-    onAudioPause,
+    handleAudioPlay,
+    handleAudioPause,
     handleTimeUpdate,
     handleLoadedMetadata,
     startScrub,
     moveScrub,
     endScrub,
+    cancelScrub,
     handleProgressKeydown,
     registerMediaSessionHandlers,
     unregisterMediaSessionHandlers,

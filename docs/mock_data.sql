@@ -1,6 +1,6 @@
 -- ============================================================
--- Sample data generator (schema: Flyway migrations V1 + V2)
--- Target: about 1000 users and 40 posts (with tags)
+-- Sample data generator (schema: Flyway migrations V1 - V4)
+-- Target: about 1000 users, 40 posts (with tags & V3 extras), and sample comments
 -- Requires: the schema already created by Flyway; this script only inserts rows
 -- Database: PostgreSQL (uses generate_series / random / pgcrypto)
 -- Every account has the plaintext password: 12345678
@@ -18,7 +18,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Clear before loading so the script can be re-run (development and test databases only). CASCADE
 -- from users also wipes posts; the explicit tables keep the intent readable.
-TRUNCATE users, posts, tags, post_tags RESTART IDENTITY CASCADE;
+TRUNCATE users, posts, tags, post_tags, comments RESTART IDENTITY CASCADE;
 
 
 -- ---------- users (1000 rows) ----------
@@ -87,7 +87,7 @@ WITH d AS (
          END                                                                   AS published_at
   FROM raw r
 )
-INSERT INTO posts (author_id, title, slug, summary, cover_url, content, status, published_at, created_at, updated_at)
+INSERT INTO posts (author_id, title, slug, summary, cover_url, content, status, pinned, word_count, reading_minutes, published_at, created_at, updated_at)
 SELECT
   r.author_id,
   r.title,
@@ -96,6 +96,9 @@ SELECT
   r.cover_url,
   E'# ' || r.title || E'\n\nSome **bold**, some *italic*, and a `code span`.\n\n## Why this matters\n\nA short section body with a [link](https://example.com).\n\n```sql {1,3}\nselect id, title\nfrom posts\nwhere status = 1\norder by published_at desc\nlimit ' || r.i || E';\n```\n\n## Takeaways\n\nA closing paragraph with enough text to make list-page excerpts look real.\n',
   r.status,
+  (r.status = 1 AND r.i <= 2)                                                  AS pinned,
+  45                                                                           AS word_count,
+  1                                                                            AS reading_minutes,
   r.published_at,
   r.created_at,
   CASE WHEN r.status = 1
@@ -122,3 +125,33 @@ SELECT i, 1 + floor(random() * 10)::int AS tag_id
 FROM generate_series(1, 40) AS i,
      LATERAL generate_series(1, 1 + (i % 3)) AS g
 ON CONFLICT DO NOTHING;
+
+
+-- ---------- comments (sample two-level threads on published posts) ----------
+WITH top_comments AS (
+  INSERT INTO comments (post_id, author_id, parent_id, content, status, created_at, updated_at)
+  SELECT
+    p.id,
+    1 + floor(random() * 200)::int,
+    NULL,
+    'Helpful notes on post #' || p.id || ', thanks for sharing!',
+    0,
+    p.published_at + ((1 + floor(random() * 5)::int) || ' days')::interval,
+    p.published_at + ((1 + floor(random() * 5)::int) || ' days')::interval
+  FROM posts p
+  WHERE p.status = 1
+  ORDER BY p.id
+  LIMIT 15
+  RETURNING id, post_id, created_at
+)
+INSERT INTO comments (post_id, author_id, parent_id, content, status, created_at, updated_at)
+SELECT
+  tc.post_id,
+  p.author_id,
+  tc.id,
+  'Glad it was useful!',
+  0,
+  tc.created_at + interval '2 hours',
+  tc.created_at + interval '2 hours'
+FROM top_comments tc
+JOIN posts p ON p.id = tc.post_id;
