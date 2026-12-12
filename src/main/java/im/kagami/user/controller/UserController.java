@@ -16,7 +16,6 @@ public class UserController {
     private final UserService userService;
     private final CurrentUserProvider currentUserProvider;
 
-    /** Requires authentication. */
     @GetMapping("/me")
     public UserMeResponse me() {
         return userService.getCurrentUser(currentUserProvider.currentUsername());

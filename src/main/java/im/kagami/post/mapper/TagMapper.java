@@ -10,6 +10,5 @@ import java.util.List;
 @Mapper
 public interface TagMapper extends BaseMapper<Tag> {
 
-    /** Every tag with the number of published posts carrying it, busiest first. */
     List<TagCountRow> selectTagCounts();
 }

@@ -100,11 +100,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!--
-    Always mounted so audio playback survives route transitions.
-    Visually renders in two states only: docked on the home listening desk,
-    or expanded into the full-screen immersive vinyl stage.
-  -->
+  <!-- Visually renders only when docked on the home desk or expanded full-screen. -->
   <div
     class="vinyl-player"
     :class="{
@@ -271,7 +267,6 @@ onBeforeUnmount(() => {
   animation-play-state: running;
 }
 
-/* Soft diffuse sheen & delicate inner rim so the cover blends organically into the platter */
 .album::after {
   content: '';
   position: absolute;
@@ -300,7 +295,6 @@ onBeforeUnmount(() => {
   transition: background-color var(--duration-base) ease;
 }
 
-/* Subtle translucent glass-hub spindle instead of a stark opaque cutout */
 .album-spindle {
   position: absolute;
   top: 50%;
@@ -333,7 +327,6 @@ onBeforeUnmount(() => {
   background: var(--color-spindle-core);
 }
 
-/* Expanded immersive stage caption & transport */
 .expanded-caption {
   position: absolute;
   left: 50%;

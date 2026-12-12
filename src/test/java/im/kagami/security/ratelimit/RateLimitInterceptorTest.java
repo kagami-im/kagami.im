@@ -24,14 +24,12 @@ class RateLimitInterceptorTest {
         MockHttpServletResponse postRes1 = new MockHttpServletResponse();
         assertThat(interceptor.preHandle(postReq1, postRes1, postHandler)).isTrue();
 
-        // Second POST exceeds capacity = 1 -> 429 with Retry-After
         MockHttpServletRequest postReq2 = request("POST", "/api/posts/{id}/comments", "203.0.113.10");
         MockHttpServletResponse postRes2 = new MockHttpServletResponse();
         assertThat(interceptor.preHandle(postReq2, postRes2, postHandler)).isFalse();
         assertThat(postRes2.getStatus()).isEqualTo(429);
         assertThat(postRes2.getHeader("Retry-After")).isNotBlank();
 
-        // GET on the exact same route and IP still has its own bucket (capacity = 2)
         MockHttpServletRequest getReq1 = request("GET", "/api/posts/{id}/comments", "203.0.113.10");
         MockHttpServletResponse getRes1 = new MockHttpServletResponse();
         assertThat(interceptor.preHandle(getReq1, getRes1, getHandler)).isTrue();

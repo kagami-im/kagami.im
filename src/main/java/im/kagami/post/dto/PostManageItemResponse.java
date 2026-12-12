@@ -6,7 +6,6 @@ import im.kagami.post.domain.Tag;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** One row of the author's own management list: workflow fields first, no content. */
 public record PostManageItemResponse(
         Long id,
         String title,

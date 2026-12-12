@@ -100,7 +100,6 @@ onBeforeUnmount(() => {
 <template>
   <div class="home-page" :class="{ 'is-veiled': form === 'expanded' }">
     <div class="home-shell">
-      <!-- Afternoon listening desk: primary visual & auditory centerpiece -->
       <section ref="deskElRef" class="listening-desk" aria-label="唱片台" @dblclick.stop>
         <div class="desk-turntable">
           <div ref="stageSlotRef" class="vinyl-stage-slot" aria-hidden="true"></div>
@@ -221,7 +220,6 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
-      <!-- Restrained desk shelf: article index + quiet identity corner -->
       <div class="desk-columns">
         <main class="desk-main">
           <ArticleList />
@@ -261,7 +259,6 @@ onBeforeUnmount(() => {
   gap: var(--space-12);
 }
 
-/* --- Listening Desk --- */
 .listening-desk {
   display: grid;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
@@ -459,7 +456,6 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-/* --- Inline Track List --- */
 .desk-playlist {
   border-top: 1px solid var(--color-border);
   padding-top: var(--space-3);
@@ -561,7 +557,6 @@ onBeforeUnmount(() => {
   font-size: 13px;
 }
 
-/* --- Lower Desk Columns --- */
 .desk-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--layout-sidebar-width);

@@ -8,7 +8,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-/** Loads users by name; {@code DaoAuthenticationProvider} uses it to check the password. */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 

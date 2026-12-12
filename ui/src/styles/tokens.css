@@ -4,7 +4,6 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces — warm ivory paper & translucent cream */
   --color-bg: oklch(0.963 0.011 85);
   --color-surface: oklch(0.994 0.006 85);
   --color-surface-glass: oklch(0.994 0.006 85 / 0.82);
@@ -13,31 +12,26 @@
   --color-intro-bg: oklch(0.963 0.011 85);
   --color-avatar: oklch(0.935 0.018 85);
 
-  /* Soft afternoon ambient light */
   --bg-ambient:
     radial-gradient(ellipse 68% 48% at 14% 0%, oklch(0.668 0.098 58 / 0.065), transparent 66%),
     radial-gradient(ellipse 56% 44% at 88% 8%, oklch(0.558 0.068 232 / 0.055), transparent 64%);
 
-  /* Text — warm charcoal scale (tuned for crisp readability on ivory & glass) */
   --color-text: oklch(0.265 0.008 75);
   --color-text-muted: oklch(0.425 0.012 75);
   --color-text-faint: oklch(0.535 0.014 75);
   --color-on-accent: oklch(0.99 0.005 85);
 
-  /* Accents — afternoon sky blue & warm amber caramel */
   --color-primary: oklch(0.54 0.072 232);
   --color-primary-soft: oklch(0.558 0.068 232 / 0.1);
   --color-accent-warm: oklch(0.655 0.1 58);
   --color-accent-warm-soft: oklch(0.668 0.098 58 / 0.14);
 
-  /* Hairlines, scrollbars & focus */
   --color-border: oklch(0.282 0.007 75 / 0.1);
   --color-border-strong: oklch(0.282 0.007 75 / 0.18);
   --color-scrollbar: oklch(0.282 0.007 75 / 0.18);
   --color-scrollbar-hover: oklch(0.282 0.007 75 / 0.34);
   --color-focus-ring: oklch(0.558 0.068 232 / 0.65);
 
-  /* Elevation — restrained paper-desk shadows & soft vinyl halo */
   --shadow-soft: 0 2px 12px oklch(0.282 0.012 75 / 0.055);
   --color-cover-edge: oklch(0.994 0.006 85 / 0.72);
   --color-vinyl-sheen: oklch(0.994 0.006 85 / 0.24);
@@ -51,14 +45,12 @@
     0 14px 36px oklch(0.282 0.016 70 / 0.19),
     0 0 30px 4px oklch(0.558 0.068 232 / 0.14);
 
-  /* Radius */
   --radius-xs: 6px;
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 22px;
   --radius-pill: 999px;
 
-  /* Spacing scale */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -70,12 +62,10 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Layout */
   --layout-max-width: 1080px;
   --layout-reading-width: 720px;
   --layout-sidebar-width: 300px;
 
-  /* Typography — offline CJK + Latin stacks */
   --font-serif:
     'Iowan Old Style', 'Songti SC', 'Hiragino Mincho ProN', 'Yu Mincho',
     'Noto Serif CJK SC', 'Source Han Serif SC', 'STSong', Georgia, serif;
@@ -85,14 +75,12 @@
   --font-mono:
     ui-monospace, 'Cascadia Code', 'SFMono-Regular', 'Fira Code', Consolas, monospace;
 
-  /* Motion rhythm */
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
   --duration-fast: 180ms;
   --duration-base: 260ms;
   --duration-slow: 640ms;
 }
 
-/* Dusk mode — soft slate-blue evening, never harsh pure black. */
 :root.dark {
   color-scheme: dark;
 

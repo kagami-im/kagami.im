@@ -7,10 +7,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/**
- * MVC wiring for rate limiting: the interceptor covers every /api route; endpoints without a
- * {@code @RateLimit} declaration pass through untouched.
- */
 @Configuration
 @RequiredArgsConstructor
 public class RateLimitConfig implements WebMvcConfigurer {

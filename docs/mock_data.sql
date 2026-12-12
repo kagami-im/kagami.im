@@ -16,12 +16,8 @@
 -- The hash needs pgcrypto, which is off by default in dev/test databases
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- Clear before loading so the script can be re-run (development and test databases only). CASCADE
--- from users also wipes posts; the explicit tables keep the intent readable.
 TRUNCATE users, posts, tags, post_tags, comments RESTART IDENTITY CASCADE;
 
-
--- ---------- users (1000 rows) ----------
 WITH d AS (
   SELECT ARRAY[
     'Loves tinkering with anything technical.','Just an ordinary programmer.','life is short, code more','Learning backend development, one step at a time.',
@@ -50,8 +46,6 @@ FROM generate_series(1, 1000) AS i,
      LATERAL (SELECT random() AS r, (now() - (random() * 730 || ' days')::interval) AS c) x,
      d;
 
-
--- ---------- posts (40 rows, 80% published) ----------
 WITH d AS (
   SELECT ARRAY[
     'Why I still write SQL by hand','A gentle tour of Spring Security filters','What SSR actually changes for SEO',
@@ -106,8 +100,6 @@ SELECT
        ELSE r.created_at + ((random() * 90) || ' days')::interval END          AS updated_at
 FROM stamped r;
 
-
--- ---------- tags (10 rows) ----------
 INSERT INTO tags (name, created_at, updated_at)
 SELECT
   t.name,
@@ -116,8 +108,6 @@ SELECT
 FROM (VALUES ('Java'), ('Spring Boot'), ('Vue'), ('TypeScript'), ('PostgreSQL'),
              ('Docker'), ('Nuxt'), ('CSS'), ('Architecture'), ('Learning Notes')) AS t(name);
 
-
--- ---------- post_tags (1-3 tags per post) ----------
 -- The lateral must reference the outer i (via i % 3): an uncorrelated subquery is evaluated once
 -- and every post would receive the same tag set. ON CONFLICT swallows the odd duplicate tag id.
 INSERT INTO post_tags (post_id, tag_id)
@@ -126,8 +116,6 @@ FROM generate_series(1, 40) AS i,
      LATERAL generate_series(1, 1 + (i % 3)) AS g
 ON CONFLICT DO NOTHING;
 
-
--- ---------- comments (sample two-level threads on published posts) ----------
 WITH top_comments AS (
   INSERT INTO comments (post_id, author_id, parent_id, content, status, created_at, updated_at)
   SELECT

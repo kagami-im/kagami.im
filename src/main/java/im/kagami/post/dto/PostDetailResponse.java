@@ -7,10 +7,6 @@ import im.kagami.user.dto.AuthorSummaryResponse;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/**
- * Published post as shown on the public detail page, including the raw Markdown in {@code content};
- * the client renders it to HTML.
- */
 public record PostDetailResponse(
         Long id,
         String slug,

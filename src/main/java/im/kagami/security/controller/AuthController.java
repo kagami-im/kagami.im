@@ -14,10 +14,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Authentication endpoints. Anonymous reachability is declared per endpoint with
- * {@link AnonymousAccess}; everything else requires a valid JWT.
- */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor

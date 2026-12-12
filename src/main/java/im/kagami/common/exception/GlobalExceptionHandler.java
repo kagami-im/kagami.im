@@ -70,7 +70,6 @@ public class GlobalExceptionHandler {
                 ErrorCode.VALIDATION_ERROR.getMessage(), violations);
     }
 
-    /** Malformed values in the request line: `?postId=abc` on a Long param. */
     @ExceptionHandler({ MethodArgumentTypeMismatchException.class,
             MissingServletRequestParameterException.class })
     public ResponseEntity<R<?>> handleBadRequestLine(Exception e) {
@@ -79,7 +78,6 @@ public class GlobalExceptionHandler {
                 ErrorCode.VALIDATION_ERROR.getMessage(), null);
     }
 
-    /** Unreadable body: invalid JSON or a type the payload cannot satisfy. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<R<?>> handleUnreadableBody(HttpMessageNotReadableException e) {
         log.debug("Unreadable request body: {}", e.getMessage());

@@ -10,9 +10,8 @@ import org.apache.ibatis.annotations.Param;
 public interface PostMapper extends BaseMapper<Post> {
 
     /**
-     * Page of published posts, newest first, optionally filtered by tag name. The optional tag
-     * filter joins through post_tags, so it lives in XML; paging is applied by the pagination
-     * interceptor ({@code MybatisPlusConfig}) because the {@link Page} argument is the first one.
+     * Pinned-first, newest-first published posts with optional tag join in XML; {@link Page} must
+     * stay first so {@code PaginationInnerInterceptor} applies paging.
      */
     Page<Post> selectPublishedPage(Page<Post> page, @Param("tagName") String tagName);
 }

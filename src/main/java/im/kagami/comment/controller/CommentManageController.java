@@ -17,10 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * Moderation endpoints for the author of a post: list every comment on it (hidden included),
- * hide/unhide, delete. All of them require a JWT and re-check ownership in the service.
- */
 @RestController
 @RequestMapping("/api/manage/comments")
 @Validated
@@ -30,7 +26,6 @@ public class CommentManageController {
     private final CommentService commentService;
     private final CurrentUserProvider currentUserProvider;
 
-    /** Every comment on one of the author's posts, hidden included, oldest first. */
     @GetMapping
     public List<CommentManageItemResponse> list(@RequestParam @Min(1) Long postId) {
         return commentService.listForModeration(postId, currentUserProvider.currentUser().id());

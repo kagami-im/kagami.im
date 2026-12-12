@@ -38,7 +38,6 @@ public class CommentService {
     private final UserService userService;
     private final Clock clock;
 
-    /** Visible threads of a published post, oldest first, replies attached to their top-level. */
     public List<CommentThreadResponse> listVisibleThreads(Long postId) {
         List<Comment> topLevel = commentMapper.selectList(new LambdaQueryWrapper<Comment>()
                 .eq(Comment::getPostId, postId)
@@ -101,7 +100,6 @@ public class CommentService {
                 AuthorSummaryResponse.from(userService.getById(authorId)), List.of());
     }
 
-    /** Moderation list for a post's author: every comment, hidden ones included. */
     public List<CommentManageItemResponse> listForModeration(Long postId, Long operatorId) {
         postService.requireOwnedPost(postId, operatorId);
         List<Comment> comments = commentMapper.selectList(new LambdaQueryWrapper<Comment>()
@@ -116,7 +114,6 @@ public class CommentService {
                 .toList();
     }
 
-    /** Hide/unhide a comment; moderation is reserved to the post author. */
     @Transactional
     public void setStatus(Long commentId, int status, Long operatorId) {
         Comment comment = requireComment(commentId);
@@ -139,8 +136,6 @@ public class CommentService {
         }
         commentMapper.deleteById(commentId);
     }
-
-    // ---------- helpers ----------
 
     private Comment requireComment(Long commentId) {
         Comment comment = commentMapper.selectById(commentId);

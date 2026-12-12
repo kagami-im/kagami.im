@@ -19,14 +19,11 @@ public class Comment {
     /** Database-assigned (bigserial); see Post.id for why not snowflake. */
     @TableId(type = IdType.AUTO)
     private Long id;
-    /** Commented post, references posts.id. */
     private Long postId;
-    /** Commenter, references users.id. */
     private Long authorId;
     /** NULL for top-level comments; replies point at a top-level comment of the same post. */
     private Long parentId;
     private String content;
-    /** 0 = visible, 1 = hidden by the post author. */
     private Integer status;
     @TableField(fill = FieldFill.INSERT)
     private OffsetDateTime createdAt;

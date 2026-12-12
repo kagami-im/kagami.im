@@ -23,7 +23,6 @@ const DBLCLICK_IGNORE_SELECTOR = [
   '.desk-corner',
 ].join(', ')
 
-// Only allow double-clicking into the full-screen vinyl stage on the home page.
 const handleStageDblclick = (event: MouseEvent) => {
   if (route.name !== 'home' || playerStore.form !== 'mini') {
     return

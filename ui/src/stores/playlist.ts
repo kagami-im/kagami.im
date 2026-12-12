@@ -39,7 +39,6 @@ export const usePlaylistStore = defineStore('playlist', () => {
     if (Number.isInteger(saved.index) && saved.index >= 0) index.value = saved.index
     if (saved.loopMode === 'one' || saved.loopMode === 'all') loopMode.value = saved.loopMode
   } catch {
-    // Corrupt state falls back to defaults.
   }
 
   const loadPlaylist = async () => {

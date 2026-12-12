@@ -51,7 +51,6 @@ public class PostManageController {
         return postService.getMine(id, currentUserProvider.currentUser().id());
     }
 
-    /** Creates a draft; publishing is a separate, explicit step. */
     @PostMapping
     public PostManageDetailResponse create(@Valid @RequestBody CreatePostRequest request) {
         return postService.create(currentUserProvider.currentUser().id(), request);

@@ -1,7 +1,6 @@
 import type { Article, ArticleBody } from '../types'
 import { parseMarkdown } from '../frontmatter'
 
-// Vite built-in: raw text, eager so parsing happens once at module load.
 const files = import.meta.glob<string>('../../content/posts/*.md', {
   query: '?raw',
   import: 'default',
@@ -16,7 +15,6 @@ function firstLine(body: string): string {
   return body.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? ''
 }
 
-// Parse every file once; both list and detail read from these caches.
 const articleBySlug = new Map<string, Article>()
 const bodyBySlug = new Map<string, string>()
 

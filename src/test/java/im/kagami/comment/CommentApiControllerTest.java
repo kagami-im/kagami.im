@@ -41,7 +41,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
-// Every test rolls back, so tests stay isolated without manual cleanup.
 @Transactional
 class CommentApiControllerTest {
 
@@ -246,8 +245,6 @@ class CommentApiControllerTest {
         assertThat(commentMapper.selectList(null)).isEmpty();
     }
 
-    // ---------- helpers ----------
-
     private Long createUser(String username, String nickname) {
         User user = new User();
         user.setUsername(username);
@@ -259,7 +256,6 @@ class CommentApiControllerTest {
     }
 
     private String tokenFor(String username) {
-        // Only used where a standalone stranger identity is needed; the user row is created here.
         Long id = createUser(username, username);
         return tokenProvider.generateToken(id, username);
     }

@@ -18,7 +18,6 @@ function parseValue(raw: string): Frontmatter[keyof Frontmatter] {
   return stripQuotes(v)
 }
 
-/** Parse a minimal `---` frontmatter block. Body is everything after the closing delimiter. */
 export function parseMarkdown(raw: string): ParsedMarkdown {
   const lines = raw.replace(/^\uFEFF/, '').split(/\r?\n/)
   if (lines[0]?.trim() !== '---') {

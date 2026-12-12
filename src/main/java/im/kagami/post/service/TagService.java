@@ -25,7 +25,6 @@ public class TagService {
     private final TagMapper tagMapper;
     private final PostTagMapper postTagMapper;
 
-    /** Every tag with its published-post count, for the tag page. */
     public List<TagCountRow> listTagCounts() {
         return tagMapper.selectTagCounts();
     }
@@ -48,11 +47,6 @@ public class TagService {
         return result;
     }
 
-    /**
-     * Rewires a post's tags to exactly the requested set: normalizes the names, creates the ones
-     * that do not exist yet, then replaces the link rows. Rows removed here (and link rows of
-     * deleted posts) are also cleaned up by the FK cascade.
-     */
     @Transactional
     public void replacePostTags(Long postId, List<String> requestedNames) {
         List<String> names = normalize(requestedNames);
@@ -63,7 +57,6 @@ public class TagService {
         postTagMapper.insertBatch(postId, findOrCreateByNames(names).stream().map(Tag::getId).toList());
     }
 
-    /** Trims, drops blanks and collapses duplicates while keeping the requested order. */
     private List<String> normalize(List<String> requestedNames) {
         if (requestedNames == null) {
             return List.of();

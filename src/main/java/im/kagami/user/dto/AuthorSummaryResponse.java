@@ -2,10 +2,6 @@ package im.kagami.user.dto;
 
 import im.kagami.user.domain.User;
 
-/**
- * Compact public author summary shared by posts and comments. Deliberately narrow: no email, no
- * bio, nothing the reader does not need.
- */
 public record AuthorSummaryResponse(
         Long id,
         String username,

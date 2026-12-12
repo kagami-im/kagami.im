@@ -14,7 +14,6 @@ html {
   transition: background-color var(--duration-base) ease;
 }
 
-/* Unified, restrained scrollbars for both viewport and inner scroll containers */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-scrollbar) transparent;
@@ -67,7 +66,6 @@ body {
     color var(--duration-base) ease;
 }
 
-/* Lock root scrolling only while the immersive full-screen vinyl stage is open. */
 html.player-expanded {
   overflow: hidden;
   background: var(--color-intro-bg);

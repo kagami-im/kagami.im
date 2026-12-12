@@ -5,7 +5,6 @@ import im.kagami.user.dto.AuthorSummaryResponse;
 
 import java.time.OffsetDateTime;
 
-/** One comment as seen by the post author in moderation, including hidden ones. */
 public record CommentManageItemResponse(
         Long id,
         Long parentId,

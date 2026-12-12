@@ -9,7 +9,6 @@ import org.springframework.context.annotation.Configuration;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 
-/** Makes the RSA keys available as beans so {@code JwtTokenProvider} can sign and verify. */
 @Configuration
 @RequiredArgsConstructor
 public class JwtKeyConfig {

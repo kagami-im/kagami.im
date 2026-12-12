@@ -18,10 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * Comment endpoints on the public API. Reading is anonymous; commenting requires a signed-in user.
- * Rate limited per client IP like every other public surface.
- */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -31,7 +27,6 @@ public class CommentController {
     private final CommentService commentService;
     private final CurrentUserProvider currentUserProvider;
 
-    /** Visible two-level threads of a published post, oldest first. */
     @GetMapping("/posts/{slugOrId}/comments")
     @AnonymousAccess
     @RateLimit(capacity = 60, duration = 1)
@@ -39,7 +34,6 @@ public class CommentController {
         return commentService.listVisibleThreads(postService.requirePublishedPostId(slugOrId));
     }
 
-    /** Creates a top-level comment or a reply; requires a signed-in user. */
     @PostMapping("/posts/{slugOrId}/comments")
     @RateLimit(capacity = 30, duration = 1)
     public CommentThreadResponse create(

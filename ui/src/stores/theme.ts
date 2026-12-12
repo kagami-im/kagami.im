@@ -15,7 +15,6 @@ function loadIsDark(): boolean {
 export const useThemeStore = defineStore('theme', () => {
   const isDark = ref(loadIsDark())
 
-  // Apply to the root element so semantic tokens switch in one place.
   watch(
     isDark,
     (value) => {

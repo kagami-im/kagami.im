@@ -6,7 +6,6 @@ import im.kagami.post.domain.Tag;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** Full post for the editor, any status; returned by GET/POST/PUT on the manage API. */
 public record PostManageDetailResponse(
         Long id,
         String title,

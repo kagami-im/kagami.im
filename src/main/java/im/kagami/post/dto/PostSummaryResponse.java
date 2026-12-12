@@ -7,11 +7,6 @@ import im.kagami.user.dto.AuthorSummaryResponse;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/**
- * Published post as shown on public list pages. Carries no content — summaries keep the list light
- * and the full Markdown only travels on the detail endpoint. The status is not part of the shape:
- * everything here is published by definition.
- */
 public record PostSummaryResponse(
         Long id,
         String slug,

@@ -20,7 +20,6 @@ public class Post {
         integer range and get corrupted on the way through the frontend, so AUTO it is. */
     @TableId(type = IdType.AUTO)
     private Long id;
-    /** Author, references users.id. */
     private Long authorId;
     private String title;
     /** SEO-friendly URL segment; null means the post is addressed by id. */
@@ -30,13 +29,10 @@ public class Post {
     private String coverUrl;
     /** Raw Markdown source; rendering is the frontend's job. */
     private String content;
-    /** 0 = draft, 1 = published. */
     private Integer status;
     /** true = pinned to the top of the public list (archives unaffected). */
     private Boolean pinned;
-    /** Approximate content length, recomputed on every write. */
     private Integer wordCount;
-    /** Estimated reading time in minutes, recomputed on every write. */
     private Integer readingMinutes;
     /** Written on first publish; null while the post is a draft. */
     private OffsetDateTime publishedAt;

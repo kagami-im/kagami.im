@@ -19,11 +19,10 @@ public record CreatePostRequest(
         @Pattern(regexp = SLUG_PATTERN, message = "Slug may only contain lowercase letters, digits and dashes")
         String slug,
         @Size(max = 500) String coverUrl,
-        /** Raw Markdown; blank is rejected even for drafts. */
         @NotBlank String content,
         /** Pin to the top of the public list; defaults to false. */
         Boolean pinned,
-        /** At most 10 raw tag names, each up to 30 chars; duplicates are collapsed by the service. */
+        /** Duplicates are collapsed by the service. */
         @Size(max = 10) List<@NotBlank @Size(max = 30) String> tags
 ) {
 

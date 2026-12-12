@@ -1,6 +1,4 @@
-# Kagami local dependency stack
-# Only the database (PostgreSQL) is kept. Redis / RabbitMQ / Elasticsearch went away with the
-# features that needed them.
+# Kagami local PostgreSQL dependency
 #
 # Usage:
 #   docker compose up -d postgres

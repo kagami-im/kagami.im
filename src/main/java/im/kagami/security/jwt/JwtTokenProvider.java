@@ -21,12 +21,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.UUID;
 
-/** Signs and verifies JWTs with RS256: the private key signs, the public key verifies. */
 @Component
 @RequiredArgsConstructor
 public class JwtTokenProvider {
 
-    /** Custom claim holding the user id; signing and parsing must agree on the name. */
     public static final String CLAIM_USER_ID = "user_id";
 
     private final RSAPrivateKey privateKey;

@@ -1,13 +1,9 @@
 package im.kagami.common.response;
 
 /**
- * Uniform API response envelope. Bare controller return values are wrapped into this structure
- * by {@code ResultWrapperAdvice}.
+ * Uniform API response envelope applied automatically by {@code ResultWrapperAdvice}.
  *
- * @param <T>  payload type
- * @param code business code: 200 on success, otherwise a value from {@link ErrorCode}
- * @param msg  human-readable status description
- * @param data payload, may be null
+ * @param code 200 on success, otherwise an {@code ErrorCode} value
  */
 public record R<T>(int code, String msg, T data) {
 

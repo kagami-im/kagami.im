@@ -28,6 +28,5 @@ public @interface RateLimit {
     /** Length of the refill period; tokens regenerate continuously at {@code capacity} per period. */
     long duration();
 
-    /** Time unit of {@link #duration()}. */
     TimeUnit unit() default TimeUnit.MINUTES;
 }

@@ -22,7 +22,6 @@ function loadInitialForm(): PlayerForm {
   if (saved === 'mini' || saved === 'expanded') {
     return saved
   }
-  // First visit to the root path starts in the immersive vinyl stage.
   return 'expanded'
 }
 

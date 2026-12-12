@@ -21,10 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * Public, read-only post and tag API. Everything here is anonymous by design: any client can read
- * published content without a token.
- */
 @RestController
 @RequestMapping("/api")
 @AnonymousAccess
@@ -36,7 +32,6 @@ public class PostPublicController {
     private final PostService postService;
     private final TagService tagService;
 
-    /** Published posts, newest first; filter by exact tag name. */
     @GetMapping("/posts")
     public PageResponse<PostSummaryResponse> page(
             @RequestParam(defaultValue = "1") @Min(1) long page,
@@ -57,7 +52,6 @@ public class PostPublicController {
         return postService.getPublished(slugOrId);
     }
 
-    /** All tags with their published-post counts, busiest first. */
     @GetMapping("/tags")
     public List<TagResponse> tags() {
         return tagService.listTagCounts().stream()
