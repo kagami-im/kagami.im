@@ -31,3 +31,6 @@ jwt:
 kagami:
   rate-limit:
     backend: local
+  cors:
+    # Comma-separated origins allowed to call the API from a browser.
+    allowed-origins: https://kagami.im

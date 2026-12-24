@@ -23,7 +23,7 @@ import java.time.Duration;
 public class LocalBucketProvider implements BucketProvider {
 
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
-            .maximumSize(100_000)
+            .maximumSize(10_000)
             .expireAfterAccess(Duration.ofHours(1))
             .build();
 

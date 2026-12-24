@@ -7,6 +7,7 @@ import im.kagami.post.dto.PostManageItemResponse;
 import im.kagami.post.dto.UpdatePostRequest;
 import im.kagami.post.service.PostService;
 import im.kagami.common.security.CurrentUserProvider;
+import im.kagami.security.ratelimit.annotation.RateLimit;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/manage/posts")
 @Validated
 @RequiredArgsConstructor
+@RateLimit(capacity = 30, duration = 1)
 public class PostManageController {
 
     private final PostService postService;

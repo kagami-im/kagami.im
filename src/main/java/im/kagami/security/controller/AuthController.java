@@ -21,13 +21,14 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @RateLimit(capacity = 5, duration = 1)
+    @RateLimit(capacity = 3, duration = 1)
     @AnonymousAccess
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest loginRequest) {
         return authService.login(loginRequest.username(), loginRequest.password());
     }
 
+    @RateLimit(capacity = 6, duration = 1)
     @AnonymousAccess
     @GetMapping("/ciallo")
     public String ciallo() {

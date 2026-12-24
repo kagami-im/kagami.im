@@ -1,5 +1,6 @@
 package im.kagami.security.ratelimit;
 
+import org.jspecify.annotations.NullMarked;
 import tools.jackson.databind.ObjectMapper;
 import im.kagami.common.exception.ErrorCode;
 import im.kagami.common.response.R;
@@ -28,6 +29,7 @@ import java.util.concurrent.TimeUnit;
  * MVC layer, i.e. after the security filter chain — anonymous endpoints reach it just fine
  * because security lets them through.
  */
+@NullMarked
 @RequiredArgsConstructor
 public class RateLimitInterceptor implements HandlerInterceptor {
 

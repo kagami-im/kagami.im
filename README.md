@@ -108,8 +108,8 @@ All responses are wrapped by `ResultWrapperAdvice` as `{ "code": 200, "msg": "su
 
 ## Auth & Rate Limiting
 
-- **Auth**: Stateless RS256 JWT (`jwt.expiration-in: 900`s, no refresh; `iss`, `RS256`, and expiration validated via injected `Clock`); sessions and CSRF/CORS are disabled. Endpoints annotated with `@AnonymousAccess` are collected at startup by `AnonymousUrlCollector` as exact `(HttpMethod, pattern)` pairs; all other routes require JWT. Passwords use BCrypt (strength 10); only `users.status = 0` (active) can log in.
-- **Rate limiting**: `@RateLimit` + Bucket4j token buckets per HTTP method, route pattern, and client IP (`X-Forwarded-For` aware): login 5/min, register 3/min, public posts/tags 120/min, public comments GET 60/min / POST 30/min. Returns `429` with `R` body and `Retry-After`. Buckets live in Caffeine (`kagami.rate-limit.backend: local`) behind `BucketProvider` for future Redis swap.
+- **Auth**: Stateless RS256 JWT (`jwt.expiration-in: 900`s, no refresh; `iss`, `RS256`, and expiration validated via injected `Clock`); sessions and CSRF are disabled, CORS allows only `kagami.cors.allowed-origins` (Bearer auth, no credentials). Endpoints annotated with `@AnonymousAccess` are collected at startup by `AnonymousUrlCollector` as exact `(HttpMethod, pattern)` pairs; all other routes require JWT. Passwords use BCrypt (strength 10); only `users.status = 0` (active) can log in.
+- **Rate limiting**: `@RateLimit` + Bucket4j token buckets per HTTP method, route pattern, and client IP (`X-Forwarded-For` aware; the edge proxy must overwrite the incoming header): login 3/min, register 3/min, ciallo 6/min, public posts/tags 120/min, public comments GET 60/min / POST 30/min, manage posts 30/min. Returns `429` with `R` body and `Retry-After`. Buckets live in Caffeine (`kagami.rate-limit.backend: local`, max 10,000 entries) behind `BucketProvider` for future Redis swap.
 
 ## Configuration
 
@@ -120,6 +120,7 @@ All responses are wrapped by `ResultWrapperAdvice` as `{ "code": 200, "msg": "su
 | `DB_USERNAME` / `DB_PASSWORD` | Database credentials (`prod`) | `kagami` / `123456` |
 | `JWT_PRIVATE_KEY_LOCATION` / `JWT_PUBLIC_KEY_LOCATION` | External RSA PEM paths (`prod`) | `classpath:keys/{private,public}_key.pem` |
 | `POSTGRES_*` | Container bootstrap (`compose.yaml`) | `kagami` / `123456` |
+| `KAGAMI_CORS_ALLOWED_ORIGINS` | Comma-separated browser origins allowed by CORS | `https://kagami.im` (`dev` also adds `http://localhost:5173`) |
 | `VITE_MEDIA_BASE_URL` | Offline media base URL (`ui/.env.development.local`) | *(unset, uses `r2.kagami.im`)* |
 
 Production notes: set `SPRING_PROFILES_ACTIVE=prod`, point `JWT_*_KEY_LOCATION` to mounted PEM files outside the JAR (e.g. `file:/etc/kagami/private_key.pem`), and baseline Flyway manually (`baseline-on-migrate: false` in prod).
