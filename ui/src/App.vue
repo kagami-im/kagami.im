@@ -2,6 +2,7 @@
 import { watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
+import AuthModal from './components/AuthModal.vue'
 import VinylPlayer from './components/VinylPlayer.vue'
 import { usePlayerStore } from './stores/player'
 
@@ -56,6 +57,7 @@ watch(
     <RouterView />
   </div>
   <VinylPlayer />
+  <AuthModal />
 </template>
 
 <style scoped>

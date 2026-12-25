@@ -5,5 +5,11 @@ import './styles/tokens.css'
 import './style.css'
 import App from './App.vue'
 import { router } from './router'
+import { useAuthStore } from './stores/auth'
 
-createApp(App).use(createPinia()).use(router).mount('#app')
+const app = createApp(App)
+const pinia = createPinia()
+app.use(pinia).use(router).mount('#app')
+
+// Restore the session asynchronously so first paint is never blocked.
+useAuthStore(pinia).restore()

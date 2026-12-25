@@ -12,7 +12,9 @@ Shipped:
 4. **Comments** — two-level threads (public read, signed-in write, author hide/unhide/delete) + Testcontainers/MockMvc integration suite (9 tests)
 5. **Public frontend (`ui/`)** — afternoon light & dusk dark OKLCH design system, offline CJK/Latin typography, listening-desk home layout with inline track queue and numbered article index (`src/content/posts` behind `src/data/sources`), reading-progress Markdown detail view, and an always-mounted morphing vinyl player streaming from Cloudflare R2 (with optional local offline override)
 
-Next up: PostgreSQL full-text search, views/likes, archives/tags/search pages, comments UI, and wiring `ui/` to the live backend API.
+6. **Frontend auth (`ui/`)** — login/register dialog, JWT session restore via `/api/me`, typed `R<T>` API client, and dev `/api` proxy; production stays same-origin via Cloudflare Pages `_redirects`
+
+Next up: PostgreSQL full-text search, views/likes, archives/tags/search pages, comments UI, and wiring `ui/` content to the live backend API.
 
 ## Tech Stack
 

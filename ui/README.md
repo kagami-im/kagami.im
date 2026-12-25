@@ -31,12 +31,16 @@ src/
 │   ├── types.ts             # Article, ArticleBody, Frontmatter, ParsedMarkdown
 │   ├── frontmatter.ts       # minimal `---` frontmatter parser
 │   ├── markdown.ts          # markdown-it renderer (html: false, linkify: true, breaks: true)
+│   ├── api/
+│   │   ├── client.ts        # R<T> fetch client, get/post helpers, ErrorCode const, Bearer token, ApiError, 10002 hook
+│   │   └── auth.ts          # typed /api/login, /api/register, /api/me endpoints + DTOs
 │   └── sources/
 │       ├── index.ts         # swappable async data-source facade (pinned first, then publishedAt desc)
 │       └── local.ts         # eager import.meta.glob(?raw) loader for src/content/posts/*.md
 ├── stores/
 │   ├── articles.ts          # async article list + detail-view loader with loading/error/not-found states
 │   ├── audio.ts             # shared <audio> engine, drag scrubbing, keyboard seek, and Media Session API
+│   ├── auth.ts              # JWT session, /api/me restore, login/register/logout, auth modal state
 │   ├── player.ts            # player form ('expanded' | 'mini') and home listening-desk platter slot rect
 │   ├── playlist.ts          # track queue from /playlist.json (with retry & optional VITE_MEDIA_BASE_URL), index & loop mode
 │   └── theme.ts             # isDark flag, toggles html.dark
@@ -50,7 +54,8 @@ src/
 └── components/
     ├── VinylPlayer.vue      # persistent vinyl morph shell: home desk platter slot <-> full-screen immersive stage
     ├── TransportControls.vue # shared prev/play-pause/next circular transport buttons (desk & stage variants)
-    ├── AppHeader.vue        # fixed book-header nav (frosted on scroll/detail)
+    ├── AppHeader.vue        # fixed book-header nav (frosted on scroll/detail) + account button/menu
+    ├── AuthModal.vue        # login/register dialog with mode switch (one form at a time), z-index 60
     ├── ArticleList.vue      # numbered hairline article index reading from useArticlesStore()
     └── ProfileCard.vue      # quiet desk corner with cross-fading day/dusk avatar and contact link
 
@@ -86,6 +91,12 @@ public/
   - *Immersive stage (`form === 'expanded'`)*: on the home page only, double-clicking blank page space (or clicking "沉浸" on the desk) opens the full-screen stage with `html.player-expanded { overflow: hidden }`, transport controls, and veils the underlying view; double-clicking anywhere on the stage returns to the desk.
 - **Global selection rule**: because double-click is a global gesture, `body` sets `user-select: none`; opt reading content (such as `ArticleDetailView`'s `.detail-article` and track titles) back in with `.selectable`, and add `@dblclick.stop` on interactive panels.
 
+### Authentication & API Client
+- **Same-origin `/api`**: `vite.config.ts` proxies `/api` to `http://localhost:8080` in dev; all client calls use relative `/api/*`. In production, Cloudflare Pages `_redirects` proxies `kagami.im/api/*` → `backend.kagami.im/api/*` so the browser stays same-origin and no CORS config is needed.
+- **Client (`src/data/api/client.ts`)**: exposes `get<T>(path)` / `post<T>(path, payload)` over a single private `request`, unwraps `R<T>` (`ErrorCode.SUCCESS` → `data`, else throws `ApiError`), attaches `Authorization: Bearer` from `kagami-ui:auth-token`, and maps codes to Chinese messages via `friendlyMessage`. `ErrorCode` mirrors backend `ErrorCode.java`; client-local failures use negative codes so they never collide. Only `ErrorCode.UNAUTHORIZED` (`10002`) triggers the `onUnauthorized` hook — login's `10001` (`INVALID_CREDENTIALS`) shares HTTP 401 and must not clear a valid session.
+- **Session (`src/stores/auth.ts`)**: `restore()` runs asynchronously at startup in `main.ts` (`/api/me` with the stored token); status is `'idle' | 'restoring' | 'authenticated' | 'anonymous'`. Token persists in `localStorage` (`kagami-ui:auth-token`); `10002` on any active request clears the session and opens the login modal with an expiry notice, while a stale token at startup is cleared silently.
+- **UI**: `AppHeader` shows a user icon (opens `AuthModal`), a placeholder during `restoring`, or a nickname-initial button with a dropdown menu. `AuthModal` renders one form at a time via `modalMode`, validates against backend constraints, and registers by calling `register` then `login`. It sits at `z-index: 60` above the immersive vinyl stage (`40`) and uses `@dblclick.stop` plus `user-select: text` on inputs.
+
 ## Pending Work
 
-Additional navigation pages (archives, tags), search, comments UI, and live backend API integration are not wired yet. When wiring `src/data/sources/` to the Spring Boot backend, add a Vite `/api` proxy in `vite.config.ts` and adapt `Article` / `ArticleDetail` to the backend `R<PageResponse<PostSummaryResponse>>` and `R<PostDetailResponse>` shapes (including `id`, `author`, structured `tags`, and single-request detail loading).
+Additional navigation pages (archives, tags), search, comments UI, and wiring content to the backend are not done yet. When switching `src/data/sources/` to the live API, adapt `Article` / `ArticleDetail` to the backend `R<PageResponse<PostSummaryResponse>>` and `R<PostDetailResponse>` shapes (including `id`, `author`, structured `tags`, and single-request detail loading); the `/api` proxy and auth client are already in place.

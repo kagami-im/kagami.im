@@ -87,7 +87,10 @@
 | 前端 | 进度条拖拽被系统打断缺少 `pointercancel`，或 Media Session `play`/`pause` 共用 `togglePlay` 导致状态反相 | 拖拽绑定 `@pointercancel` 释放 `scrubbing`；Media Session 分别绑定显式 `play`/`pause` | `ui/src/stores/audio.ts`、`ui/src/views/HomeView.vue` |
 | 前端 | 重构模板遗漏 `ref` 绑定（`progressElRef`），拖动/seek 静默失效 | 改模板逐项核对 ref；静默 no-op 需靠运行时 DOM 验证定位 | `ui/src/views/HomeView.vue` |
 | 前端 | 展开态全屏舞台背后页面仍可滚动，且 `scrollbar-gutter` 露出异色条 | 滚动锁挂根元素 `html.player-expanded { overflow: hidden; background: var(--color-intro-bg) }`，配合 `scrollbar-gutter: stable` 零回流 | `ui/src/stores/player.ts`、`ui/src/style.css` |
-| 工程化 | npm 全局 `omit=dev` 导致 `vue-tsc` 缺失；TS 6 弃用 `baseUrl` | 缺构建工具先查 npm 配置（`--include=dev`）；TS 6 `paths` 必须写 `./` 相对路径 | `ui/package.json`、`ui/tsconfig.app.json` |
+| 前端 | `body` 的 `user-select: none` 会继承进弹窗 `<input>`，导致表单文字无法选中编辑 | 输入框显式 `user-select: text` | `ui/src/components/AuthModal.vue`、`ui/src/style.css` |
+| 前端 | 登录失败（`10001`）与 token 失效（`10002`）都是 HTTP 401，仅按状态码清退会把密码错误误判为会话过期 | 清退判断精确匹配业务码 `10002` | `ui/src/data/api/client.ts`、`src/main/java/im/kagami/common/exception/ErrorCode.java` |
+| 前端 | Vite `/api` 代理只在 dev 生效，部署到 `kagami.im` + `backend.kagami.im` 会跨域 | 前端统一相对路径 `/api/*`，线上由 Cloudflare Pages `_redirects` 同源转发 | `ui/vite.config.ts`、`ui/src/data/api/client.ts` |
+| 工程化 | npm 全局 `omit=dev` 导致 `vue-tsc` 缺失；TS 6 弃用 `baseUrl` 且开启 `erasableSyntaxOnly` | 缺构建工具先查 npm 配置（`--include=dev`）；TS 6 `paths` 写 `./` 相对路径，类字段须显式声明而非构造函数参数属性 | `ui/package.json`、`ui/tsconfig.app.json`、`ui/src/data/api/client.ts` |
 
 ---
 
@@ -103,5 +106,5 @@
 
 1. **测试补齐**：补充 `AuthController`、`UserController`、`PostPublicController`、`PostManageController` 的集成测试。
 2. **CI 与部署**：GitHub Actions 跑 `mvnw verify` + `ui` 的 `npm run build`；`compose.yaml` 补后端服务编排。
-3. **前后端联调**：完善归档/标签/搜索与评论 UI，在 `ui/vite.config.ts` 配 `/api` 代理并将 `src/data/sources/` 切换至后端真实 API。
+3. **前后端联调**：登录/注册与 `/api` 客户端已打通；继续完善归档/标签/搜索与评论 UI，并将 `src/data/sources/` 切换至后端真实 API。
 4. **功能与性能**：PG 全文检索、浏览量/点赞、限流与列表缓存切 Redis。

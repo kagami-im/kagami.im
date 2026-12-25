@@ -13,3 +13,10 @@ export function writeStorage(key: string, value: string): void {
   } catch {
   }
 }
+
+export function removeStorage(key: string): void {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+  }
+}
