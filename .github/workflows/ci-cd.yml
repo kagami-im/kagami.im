@@ -49,6 +49,19 @@ jobs:
       - name: Run backend tests
         run: |
           chmod +x mvnw
+
+          # Generate an ephemeral RSA key pair for tests that create real JWTs.
+          openssl genpkey -algorithm RSA \
+            -pkeyopt rsa_keygen_bits:2048 \
+            -out "$RUNNER_TEMP/kagami-test-private.pem"
+
+          openssl pkey \
+            -in "$RUNNER_TEMP/kagami-test-private.pem" \
+            -pubout \
+            -out "$RUNNER_TEMP/kagami-test-public.pem"
+
+          JWT_RSA_PRIVATE_KEY_LOCATION="file:$RUNNER_TEMP/kagami-test-private.pem" \
+          JWT_RSA_PUBLIC_KEY_LOCATION="file:$RUNNER_TEMP/kagami-test-public.pem" \
           ./mvnw -B test
 
   docker-publish:
