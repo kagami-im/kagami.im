@@ -39,3 +39,4 @@ build/
 
 # The JWT signing key must never be committed; only the public key is safe to track
 /src/main/resources/keys/private_key.pem
+.env.*.local

@@ -10,9 +10,9 @@ Shipped:
 2. **Content model** — `posts` / `tags` / `post_tags`, public read API, author management API (drafts, explicit publish, edit, delete), pagination envelope
 3. **Post extras** — pinned posts, word count, and reading time computed on write
 4. **Comments** — two-level threads (public read, signed-in write, author hide/unhide/delete) + Testcontainers/MockMvc integration suite (9 tests)
-5. **Public frontend (`ui/`)** — afternoon light & dusk dark OKLCH design system, offline CJK/Latin typography, listening-desk home layout with inline track queue and numbered article index (`src/content/posts` behind `src/data/sources`), reading-progress Markdown detail view, and an always-mounted morphing vinyl player streaming from Cloudflare R2 (with optional local offline override)
+5. **Public frontend (`ui/`)** — afternoon light & dusk dark OKLCH design system, offline CJK/Latin typography, listening-desk home layout with inline track queue and numbered article index (`src/content/posts` behind `src/data/sources`), reading-progress Markdown detail view, and an always-mounted morphing vinyl player streaming from Cloudflare R2
 
-6. **Frontend auth (`ui/`)** — login/register dialog, JWT session restore via `/api/me`, typed `R<T>` API client, and dev `/api` proxy; production stays same-origin via Cloudflare Pages `_redirects`
+6. **Frontend auth (`ui/`)** — login/register dialog, JWT session restore via `/api/me`, typed `R<T>` API client, dev `/api` proxy, and production `VITE_API_BASE_URL` targeting `https://backend.kagami.im` with CORS allowing `https://kagami.im`
 
 Next up: PostgreSQL full-text search, views/likes, archives/tags/search pages, comments UI, and wiring `ui/` content to the live backend API.
 
@@ -43,7 +43,10 @@ kagami/
 │   ├── comment/       # CommentApiControllerTest (Testcontainers + MockMvc)
 │   └── security/      # Unit tests for JWT, @AnonymousAccess, and @RateLimit
 ├── ui/                # Vue 3 public site (see ui/README.md)
+├── docker/            # Multi-stage backend & frontend Dockerfiles, frontend nginx.conf
 ├── compose.yaml       # Local PostgreSQL 18.4
+├── compose.prod.yaml  # Production frontend + backend + PostgreSQL stack
+├── .env.prod.example  # Production Compose template (copy to .env.prod)
 ├── docs/              # learning-guide.md (design notes & pitfalls), mock_data.sql
 └── pom.xml
 ```
@@ -123,8 +126,19 @@ All responses are wrapped by `ResultWrapperAdvice` as `{ "code": 200, "msg": "su
 | `JWT_PRIVATE_KEY_LOCATION` / `JWT_PUBLIC_KEY_LOCATION` | External RSA PEM paths (`prod`) | `classpath:keys/{private,public}_key.pem` |
 | `POSTGRES_*` | Container bootstrap (`compose.yaml`) | `kagami` / `123456` |
 | `KAGAMI_CORS_ALLOWED_ORIGINS` | Comma-separated browser origins allowed by CORS | `https://kagami.im` (`dev` also adds `http://localhost:5173`) |
+| `VITE_API_BASE_URL` | Frontend API origin baked at build time (`ui/.env.production`) | `https://backend.kagami.im` |
+| `POSTGRES_PASSWORD` / `JWT_*_KEY_FILE` | Required prod Compose inputs (`.env.prod`) | *(unset, fails fast)* |
 
 Production notes: set `SPRING_PROFILES_ACTIVE=prod`, point `JWT_*_KEY_LOCATION` to mounted PEM files outside the JAR (e.g. `file:/etc/kagami/private_key.pem`), and baseline Flyway manually (`baseline-on-migrate: false` in prod).
+
+### Production Deployment
+
+```bash
+cp .env.prod.example .env.prod   # set POSTGRES_PASSWORD and JWT_*_KEY_FILE paths; .env.*.local is gitignored
+docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+```
+
+`compose.prod.yaml` binds frontend (`127.0.0.1:8081`) and backend (`127.0.0.1:8080`) to loopback only. Host Nginx terminates TLS, proxies `/api/*` to the backend and site routes to the frontend, and overwrites `X-Forwarded-For` so `@RateLimit` sees the real client IP. The frontend build uses `ui/.env.production` (`VITE_API_BASE_URL=https://backend.kagami.im`) and serves music exclusively from Cloudflare R2 (`ui/public/playlist.json`); `.dockerignore` excludes `ui/public/audio` and private keys from build contexts.
 
 ## Common Commands
 
