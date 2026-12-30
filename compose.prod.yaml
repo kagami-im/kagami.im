@@ -4,9 +4,6 @@
 services:
   frontend:
     image: ghcr.io/kagami-im/kagami-frontend:latest
-    build:
-      context: .
-      dockerfile: docker/frontend/Dockerfile
     container_name: kagami-frontend
     ports:
       - "127.0.0.1:8081:80"
@@ -14,9 +11,6 @@ services:
 
   backend:
     image: ghcr.io/kagami-im/kagami-backend:latest
-    build:
-      context: .
-      dockerfile: docker/backend/Dockerfile
     container_name: kagami-backend
     ports:
       - "127.0.0.1:8080:8080"
