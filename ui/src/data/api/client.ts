@@ -2,6 +2,8 @@ import { readStorage } from '../../utils/storage'
 
 export const AUTH_TOKEN_KEY = 'kagami-ui:auth-token'
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+
 /** Mirrors backend ErrorCode.java (1xxxx user/auth, 9xxxx common). */
 export const ErrorCode = {
   SUCCESS: 200,
@@ -65,7 +67,7 @@ function authHeaders(): Record<string, string> {
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${API_BASE_URL}/api${path}`, {
       ...options,
       headers: {
         ...authHeaders(),
