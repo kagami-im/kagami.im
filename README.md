@@ -123,7 +123,6 @@ All responses are wrapped by `ResultWrapperAdvice` as `{ "code": 200, "msg": "su
 | `JWT_PRIVATE_KEY_LOCATION` / `JWT_PUBLIC_KEY_LOCATION` | External RSA PEM paths (`prod`) | `classpath:keys/{private,public}_key.pem` |
 | `POSTGRES_*` | Container bootstrap (`compose.yaml`) | `kagami` / `123456` |
 | `KAGAMI_CORS_ALLOWED_ORIGINS` | Comma-separated browser origins allowed by CORS | `https://kagami.im` (`dev` also adds `http://localhost:5173`) |
-| `VITE_MEDIA_BASE_URL` | Offline media base URL (`ui/.env.development.local`) | *(unset, uses `r2.kagami.im`)* |
 
 Production notes: set `SPRING_PROFILES_ACTIVE=prod`, point `JWT_*_KEY_LOCATION` to mounted PEM files outside the JAR (e.g. `file:/etc/kagami/private_key.pem`), and baseline Flyway manually (`baseline-on-migrate: false` in prod).
 

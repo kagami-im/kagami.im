@@ -17,7 +17,7 @@ Read only the entry points relevant to your task—NEVER scan the repo blindly:
 - **IDs & migrations**: Numeric IDs sent to browsers MUST be `< 2^53` (`@TableId(type = IdType.AUTO)` on `bigserial`) or serialized as strings. Applied Flyway migrations (`V*.sql`) are strictly immutable (including comments); schema changes require a new versioned migration plus synced entities, Mappers, and `docs/mock_data.sql`.
 - **Security**: NEVER commit secrets or private keys. Explicitly report the impact of any change to auth, `@AnonymousAccess`, or `@RateLimit`.
 - **Frontend styling**: Zero third-party UI libraries in `ui/`. NEVER hardcode hex values or `color-mix()`; consume OKLCH semantic tokens from `ui/src/styles/tokens.css` only.
-- **Frontend interaction & media**: `body` sets `user-select: none` for the double-click player gesture—add `.selectable` to readable content and `@dblclick.stop` to interactive controls as needed. Keep article I/O behind `ui/src/data/sources/`. Host large media on R2; NEVER commit it (`ui/public/audio/` is gitignored).
+- **Frontend interaction & media**: `body` sets `user-select: none` for the double-click player gesture—add `.selectable` to readable content and `@dblclick.stop` to interactive controls as needed. Keep article I/O behind `ui/src/data/sources/`. Serve all music from Cloudflare R2 (`ui/public/playlist.json`); NEVER commit large media.
 
 ## 3. Verification, Docs & Git
 

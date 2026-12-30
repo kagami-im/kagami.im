@@ -11,12 +11,6 @@ npm run build      # vue-tsc -b type check + Vite production build
 npm run preview    # preview production build
 ```
 
-For offline development with local media in `public/audio/`, create a gitignored `ui/.env.development.local` containing:
-
-```bash
-VITE_MEDIA_BASE_URL=/audio
-```
-
 ## Layout
 
 ```text
@@ -42,7 +36,7 @@ src/
 │   ├── audio.ts             # shared <audio> engine, drag scrubbing, keyboard seek, and Media Session API
 │   ├── auth.ts              # JWT session, /api/me restore, login/register/logout, auth modal state
 │   ├── player.ts            # player form ('expanded' | 'mini') and home listening-desk platter slot rect
-│   ├── playlist.ts          # track queue from /playlist.json (with retry & optional VITE_MEDIA_BASE_URL), index & loop mode
+│   ├── playlist.ts          # track queue from /playlist.json (R2 URLs, retryable), index & loop mode
 │   └── theme.ts             # isDark flag, toggles html.dark
 ├── utils/
 │   └── storage.ts           # safe localStorage read/write helpers
@@ -61,8 +55,7 @@ src/
 
 public/
 ├── playlist.json            # 8-track queue pointing to Cloudflare R2 (r2.kagami.im)
-├── favicon.svg
-└── audio/                   # (gitignored) optional local media for offline dev
+└── favicon.svg
 ```
 
 ## Architecture & Conventions
@@ -80,7 +73,7 @@ public/
   - `articles.ts` — async `loadArticles()` / `loadArticleBySlug(slug)` with `listStatus` (`'idle' | 'loading' | 'ready' | 'error'`) and `detailStatus` (`'idle' | 'loading' | 'ready' | 'not-found' | 'error'`).
   - `audio.ts` — single `<audio>` playback controller bound by `VinylPlayer` and shared with `HomeView`.
   - `player.ts` — `form` (`'expanded'` on first visit to `/`, persisted as `kagami-ui:player-form`, always `'mini'` on inner routes) and `stageDockRect` measured from `HomeView`.
-  - `playlist.ts` — fetches `/playlist.json` via `loadPlaylist()` (retryable), supports optional `VITE_MEDIA_BASE_URL` override for offline development, tracks `status` (`'loading' | 'ready' | 'error'`), `index`, and `loopMode` (`'all' | 'one'`), persisted as `kagami-ui:playlist-state`.
+  - `playlist.ts` — fetches `/playlist.json` via `loadPlaylist()` (retryable) with R2 media URLs, tracks `status` (`'loading' | 'ready' | 'error'`), `index`, and `loopMode` (`'all' | 'one'`), persisted as `kagami-ui:playlist-state`.
   - `theme.ts` — `isDark` (`kagami-ui:dark`).
 - **Swappable async article source**: components only talk to `useArticlesStore()`, which reads async Promise functions from `src/data/sources/index.ts`. Wiring `/api/posts` later only replaces the source implementation.
 

@@ -59,7 +59,7 @@
 
 ### 5. 公开站前端（`ui/`）
 - **午后 / 暮色 OKLCH Token**：`ui/src/styles/tokens.css` 以语义变量驱动午后浅色（暖象牙纸面 + 天空蓝主色 + 焦糖琥珀点缀）与暮色深色（柔和石板蓝）双主题，组件零硬编码颜色与零 `color-mix()`。
-- **常驻黑胶播放器与路由**：`App.vue` 常驻 `AppHeader`、`<RouterView>` 与 `VinylPlayer`；首页通过 `ResizeObserver` + rAF 测量 `.vinyl-stage-slot` 坐标停靠唱片台，双击空白处可平滑形变至全屏沉浸舞台，切至文章详情页时隐藏视觉层但保持音频不中断；媒体流托管于 Cloudflare R2（`ui/public/playlist.json`，支持 `VITE_MEDIA_BASE_URL` 本地离线覆盖）。
+- **常驻黑胶播放器与路由**：`App.vue` 常驻 `AppHeader`、`<RouterView>` 与 `VinylPlayer`；首页通过 `ResizeObserver` + rAF 测量 `.vinyl-stage-slot` 坐标停靠唱片台，双击空白处可平滑形变至全屏沉浸舞台，切至文章详情页时隐藏视觉层但保持音频不中断；媒体流统一托管于 Cloudflare R2（`ui/public/playlist.json`）。
 - **可替换数据层**：本地 Markdown（`ui/src/content/posts/`）经 `ui/src/data/sources/local.ts` 预加载，对组件只暴露 `useArticlesStore()`，后续接入 `/api/posts` 仅替换数据源并补 Vite `/api` 代理。
 
 ---
@@ -90,6 +90,7 @@
 | 前端 | `body` 的 `user-select: none` 会继承进弹窗 `<input>`，导致表单文字无法选中编辑 | 输入框显式 `user-select: text` | `ui/src/components/AuthModal.vue`、`ui/src/style.css` |
 | 前端 | 登录失败（`10001`）与 token 失效（`10002`）都是 HTTP 401，仅按状态码清退会把密码错误误判为会话过期 | 清退判断精确匹配业务码 `10002` | `ui/src/data/api/client.ts`、`src/main/java/im/kagami/common/exception/ErrorCode.java` |
 | 前端 | Vite `/api` 代理只在 dev 生效，部署到 `kagami.im` + `backend.kagami.im` 会跨域 | 前端统一相对路径 `/api/*`，线上由 Cloudflare Pages `_redirects` 同源转发 | `ui/vite.config.ts`、`ui/src/data/api/client.ts` |
+| 前端 | `VITE_MEDIA_BASE_URL` 本地音频覆盖让开发与线上的资源来源分叉，且需在本地保留大体积媒体文件 | 歌单统一指向 Cloudflare R2，移除本地覆盖逻辑与本地媒体来源 | `ui/src/stores/playlist.ts`、`ui/public/playlist.json` |
 | 工程化 | npm 全局 `omit=dev` 导致 `vue-tsc` 缺失；TS 6 弃用 `baseUrl` 且开启 `erasableSyntaxOnly` | 缺构建工具先查 npm 配置（`--include=dev`）；TS 6 `paths` 写 `./` 相对路径，类字段须显式声明而非构造函数参数属性 | `ui/package.json`、`ui/tsconfig.app.json`、`ui/src/data/api/client.ts` |
 
 ---

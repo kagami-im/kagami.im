@@ -13,18 +13,6 @@ export type PlaylistStatus = 'loading' | 'ready' | 'error'
 type LoopMode = 'all' | 'one'
 
 const STATE_KEY = 'kagami-ui:playlist-state'
-const R2_ORIGIN = 'https://r2.kagami.im'
-
-// Optional local override (e.g. VITE_MEDIA_BASE_URL=/audio in .env.development.local)
-// so offline development can stream from ui/public/audio/ while production uses R2.
-function resolveMediaUrl(url: string): string {
-  const override = import.meta.env.VITE_MEDIA_BASE_URL as string | undefined
-  if (!override || !url.startsWith(R2_ORIGIN)) {
-    return url
-  }
-  const base = override.replace(/\/+$/, '')
-  return `${base}${url.slice(R2_ORIGIN.length)}`
-}
 
 export const usePlaylistStore = defineStore('playlist', () => {
   const tracks = ref<Track[]>([])
@@ -49,11 +37,7 @@ export const usePlaylistStore = defineStore('playlist', () => {
         throw new Error(`playlist.json responded ${resp.status}`)
       }
       const data = (await resp.json()) as { tracks?: Track[] }
-      tracks.value = (data.tracks ?? []).map((track) => ({
-        ...track,
-        src: resolveMediaUrl(track.src),
-        cover: resolveMediaUrl(track.cover),
-      }))
+      tracks.value = data.tracks ?? []
       if (index.value < 0 || index.value >= tracks.value.length) index.value = 0
       status.value = 'ready'
     } catch (e) {
