@@ -2,7 +2,10 @@ import { readStorage } from '../../utils/storage'
 
 export const AUTH_TOKEN_KEY = 'kagami-ui:auth-token'
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+// VITE_* is inlined at build time; dev uses the Vite /api proxy, production defaults to the deployed backend.
+const API_BASE_URL = import.meta.env.DEV
+  ? ''
+  : (import.meta.env.VITE_API_BASE_URL || 'https://backend.kagami.im').replace(/\/$/, '')
 
 /** Mirrors backend ErrorCode.java (1xxxx user/auth, 9xxxx common). */
 export const ErrorCode = {

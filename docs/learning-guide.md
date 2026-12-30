@@ -89,10 +89,10 @@
 | 前端 | 展开态全屏舞台背后页面仍可滚动，且 `scrollbar-gutter` 露出异色条 | 滚动锁挂根元素 `html.player-expanded { overflow: hidden; background: var(--color-intro-bg) }`，配合 `scrollbar-gutter: stable` 零回流 | `ui/src/stores/player.ts`、`ui/src/style.css` |
 | 前端 | `body` 的 `user-select: none` 会继承进弹窗 `<input>`，导致表单文字无法选中编辑 | 输入框显式 `user-select: text` | `ui/src/components/AuthModal.vue`、`ui/src/style.css` |
 | 前端 | 登录失败（`10001`）与 token 失效（`10002`）都是 HTTP 401，仅按状态码清退会把密码错误误判为会话过期 | 清退判断精确匹配业务码 `10002` | `ui/src/data/api/client.ts`、`src/main/java/im/kagami/common/exception/ErrorCode.java` |
-| 前端 | Vite `/api` 代理只在 dev 生效，部署到 `kagami.im` + `backend.kagami.im` 会跨域 | 前端统一相对路径 `/api/*`，线上由 Cloudflare Pages `_redirects` 同源转发 | `ui/vite.config.ts`、`ui/src/data/api/client.ts` |
+| 前端 | Vite `/api` 代理只在 dev 生效，部署到 `kagami.im` + `backend.kagami.im` 会跨域 | 构建期注入 `VITE_API_BASE_URL` 指向后端域名，后端 CORS 放行 `https://kagami.im` | `ui/vite.config.ts`、`ui/src/data/api/client.ts`、`docker/frontend/Dockerfile` |
 | 前端 | `VITE_MEDIA_BASE_URL` 本地音频覆盖让开发与线上的资源来源分叉，且需在本地保留大体积媒体文件 | 歌单统一指向 Cloudflare R2，移除本地覆盖逻辑与本地媒体来源 | `ui/src/stores/playlist.ts`、`ui/public/playlist.json` |
 | 工程化 | npm 全局 `omit=dev` 导致 `vue-tsc` 缺失；TS 6 弃用 `baseUrl` 且开启 `erasableSyntaxOnly` | 缺构建工具先查 npm 配置（`--include=dev`）；TS 6 `paths` 写 `./` 相对路径，类字段须显式声明而非构造函数参数属性 | `ui/package.json`、`ui/tsconfig.app.json`、`ui/src/data/api/client.ts` |
-| 工程化 | `.dockerignore` 的 `**/.env.*` 会吞掉构建必需的 `ui/.env.production`，而遗漏 `ui/public/audio` 会把本地大体积媒体打进镜像 | 白名单放行 `!ui/.env.production` 并显式排除 `ui/public/audio`、`src/main/resources/keys` | `.dockerignore`、`docker/frontend/Dockerfile` |
+| 工程化 | `.dockerignore` 白名单放行 `.env.production.local` 会让镜像产物随构建机未跟踪文件漂移，遗漏 `ui/public/audio` 还会把本地大体积媒体打进镜像 | 统一排除 `**/.env*`，用 Docker `ARG`/`ENV` 显式注入 `VITE_API_BASE_URL`，并排除 `ui/public/audio`、`src/main/resources/keys` | `.dockerignore`、`docker/frontend/Dockerfile` |
 | 工程化 | 生产环境变量模板写入明文数据库口令会被提交进版本库 | 模板仅留空值，真实凭据放 gitignored 的 `.env.*.local`，Compose 用 `:?` 缺值即失败 | `../.env.prod.example`、`.gitignore`、`compose.prod.yaml` |
 
 ---

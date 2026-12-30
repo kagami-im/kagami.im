@@ -46,7 +46,7 @@ kagami/
 ├── docker/            # Multi-stage backend & frontend Dockerfiles, frontend nginx.conf
 ├── compose.yaml       # Local PostgreSQL 18.4
 ├── compose.prod.yaml  # Production frontend + backend + PostgreSQL stack
-├── .env.prod.example  # Production Compose template (copy to .env.prod)
+├── .env.prod.example  # Production Compose template (copy to .env.prod.local)
 ├── docs/              # learning-guide.md (design notes & pitfalls), mock_data.sql
 └── pom.xml
 ```
@@ -126,19 +126,19 @@ All responses are wrapped by `ResultWrapperAdvice` as `{ "code": 200, "msg": "su
 | `JWT_PRIVATE_KEY_LOCATION` / `JWT_PUBLIC_KEY_LOCATION` | External RSA PEM paths (`prod`) | `classpath:keys/{private,public}_key.pem` |
 | `POSTGRES_*` | Container bootstrap (`compose.yaml`) | `kagami` / `123456` |
 | `KAGAMI_CORS_ALLOWED_ORIGINS` | Comma-separated browser origins allowed by CORS | `https://kagami.im` (`dev` also adds `http://localhost:5173`) |
-| `VITE_API_BASE_URL` | Frontend API origin baked at build time (`ui/.env.production`) | `https://backend.kagami.im` |
-| `POSTGRES_PASSWORD` / `JWT_*_KEY_FILE` | Required prod Compose inputs (`.env.prod`) | *(unset, fails fast)* |
+| `VITE_API_BASE_URL` | Frontend API origin baked at build time (defaults to `https://backend.kagami.im` in `ui/src/data/api/client.ts`; override via env or Docker build arg) | `https://backend.kagami.im` |
+| `POSTGRES_PASSWORD` / `JWT_*_KEY_FILE` | Required prod Compose inputs (`.env.prod.local`) | *(unset, fails fast)* |
 
 Production notes: set `SPRING_PROFILES_ACTIVE=prod`, point `JWT_*_KEY_LOCATION` to mounted PEM files outside the JAR (e.g. `file:/etc/kagami/private_key.pem`), and baseline Flyway manually (`baseline-on-migrate: false` in prod).
 
 ### Production Deployment
 
 ```bash
-cp .env.prod.example .env.prod   # set POSTGRES_PASSWORD and JWT_*_KEY_FILE paths; .env.*.local is gitignored
-docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+cp .env.prod.example .env.prod.local   # set POSTGRES_* and JWT_*_KEY_FILE paths; .env.*.local is gitignored
+docker compose -f compose.prod.yaml --env-file .env.prod.local up -d
 ```
 
-`compose.prod.yaml` binds frontend (`127.0.0.1:8081`) and backend (`127.0.0.1:8080`) to loopback only. Host Nginx terminates TLS, proxies `/api/*` to the backend and site routes to the frontend, and overwrites `X-Forwarded-For` so `@RateLimit` sees the real client IP. The frontend build uses `ui/.env.production` (`VITE_API_BASE_URL=https://backend.kagami.im`) and serves music exclusively from Cloudflare R2 (`ui/public/playlist.json`); `.dockerignore` excludes `ui/public/audio` and private keys from build contexts.
+`compose.prod.yaml` binds frontend (`127.0.0.1:8081`) and backend (`127.0.0.1:8080`) to loopback only. Host Nginx terminates TLS, proxies `/api/*` to the backend and site routes to the frontend, and overwrites `X-Forwarded-For` so `@RateLimit` sees the real client IP. The published frontend image uses the production API default `https://backend.kagami.im` from `ui/src/data/api/client.ts` (override with `docker build --build-arg VITE_API_BASE_URL=...` for custom images) and serves music exclusively from Cloudflare R2 (`ui/public/playlist.json`); `.dockerignore` excludes all `.env*` files, `ui/public/audio`, and private keys from build contexts.
 
 ## Common Commands
 

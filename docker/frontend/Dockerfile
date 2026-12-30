@@ -4,7 +4,9 @@ WORKDIR /app
 COPY ui/package.json ui/package-lock.json ./
 RUN npm ci
 
-# ui/.env.production must stay in the build context for VITE_API_BASE_URL.
+# Vite inlines VITE_* at build time; env files are excluded by .dockerignore.
+ARG VITE_API_BASE_URL
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 COPY ui/ ./
 RUN npm run build
 

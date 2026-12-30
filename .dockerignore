@@ -7,10 +7,7 @@
 **/dist
 **/target
 
-**/.env
-**/.env.*
-!**/.env.example
-!ui/.env.production
+**/.env*
 
 ui/public/audio
 src/main/resources/keys
