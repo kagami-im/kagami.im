@@ -2,10 +2,9 @@ import { readStorage } from '../../utils/storage'
 
 export const AUTH_TOKEN_KEY = 'kagami-ui:auth-token'
 
-// VITE_* is inlined at build time; dev uses the Vite /api proxy, production defaults to the deployed backend.
-const API_BASE_URL = import.meta.env.DEV
-  ? ''
-  : (import.meta.env.VITE_API_BASE_URL || 'https://backend.kagami.im').replace(/\/$/, '')
+// VITE_* is inlined at build time; unset falls back to the local backend in dev and the deployed one otherwise.
+const fallbackBaseUrl = import.meta.env.DEV ? 'http://localhost:8080' : 'https://backend.kagami.im'
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || fallbackBaseUrl).replace(/\/$/, '')
 
 /** Mirrors backend ErrorCode.java (1xxxx user/auth, 2xxxx post, 9xxxx common). */
 export const ErrorCode = {

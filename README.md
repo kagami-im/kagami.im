@@ -12,7 +12,7 @@ Shipped:
 4. **Comments** — two-level threads (public read, signed-in write, author hide/unhide/delete) + Testcontainers/MockMvc integration suite (9 tests)
 5. **Public frontend (`ui/`)** — afternoon light & dusk dark OKLCH design system, offline CJK/Latin typography, listening-desk home layout with inline track queue and numbered article index (bundled Markdown or backend `/api/posts`, gated by the single `VITE_BACKEND_ENABLED` switch behind `src/data/sources`), reading-progress Markdown detail view, and an always-mounted morphing vinyl player streaming from Cloudflare R2
 
-6. **Frontend auth (`ui/`)** — login/register dialog, JWT session restore via `/api/me`, typed `R<T>` API client, dev `/api` proxy, and production `VITE_API_BASE_URL` targeting `https://backend.kagami.im` with CORS allowing `https://kagami.im`
+6. **Frontend auth (`ui/`)** — login/register dialog, JWT session restore via `/api/me`, typed `R<T>` API client, and build-time `VITE_API_BASE_URL` (unset falls back to `http://localhost:8080` in dev and `https://backend.kagami.im` in production) with CORS allowing the frontend origin
 
 Next up: PostgreSQL full-text search, views/likes, archives/tags/search pages, comments UI, and wiring `ui/` content to the live backend API.
 
@@ -73,7 +73,7 @@ Prerequisites: JDK 25, Docker, Node.js >= 20.19 (Vite 8).
    ./mvnw spring-boot:run      # Windows: mvnw.cmd spring-boot:run
    ```
 
-4. **Run public frontend** (`http://localhost:5173`; reads local Markdown, backend not required):
+4. **Run public frontend** (`http://localhost:5173`; reads bundled Markdown by default — copy `ui/.env.example` to `ui/.env.local` to use the local backend):
    ```bash
    cd ui && npm install && npm run dev
    ```
@@ -126,7 +126,7 @@ All responses are wrapped by `ResultWrapperAdvice` as `{ "code": 200, "msg": "su
 | `JWT_PRIVATE_KEY_LOCATION` / `JWT_PUBLIC_KEY_LOCATION` | External RSA PEM paths (`prod`) | `classpath:keys/{private,public}_key.pem` |
 | `POSTGRES_*` | Container bootstrap (`compose.yaml`) | `kagami` / `123456` |
 | `KAGAMI_CORS_ALLOWED_ORIGINS` | Comma-separated browser origins allowed by CORS | `https://kagami.im` (`dev` also adds `http://localhost:5173`) |
-| `VITE_API_BASE_URL` | Frontend API origin baked at build time (defaults to `https://backend.kagami.im` in `ui/src/data/api/client.ts`; override via env or Docker build arg) | `https://backend.kagami.im` |
+| `VITE_API_BASE_URL` | Frontend API origin baked at build time (`ui/src/data/api/client.ts`; falls back to `http://localhost:8080` in dev and `https://backend.kagami.im` in production builds; override via env or Docker build arg) | `http://localhost:8080` (dev) / `https://backend.kagami.im` (prod) |
 | `VITE_BACKEND_ENABLED` | Frontend master switch baked at build time: `true` enables all backend-backed features (posts API, auth session/UI); anything else keeps the site static-only (bundled posts, no API requests) | `false` (Docker frontend build defaults to `true`) |
 | `POSTGRES_PASSWORD` / `JWT_*_KEY_FILE` | Required prod Compose inputs (`.env.prod.local`) | *(unset, fails fast)* |
 
