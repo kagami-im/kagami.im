@@ -7,12 +7,13 @@ const API_BASE_URL = import.meta.env.DEV
   ? ''
   : (import.meta.env.VITE_API_BASE_URL || 'https://backend.kagami.im').replace(/\/$/, '')
 
-/** Mirrors backend ErrorCode.java (1xxxx user/auth, 9xxxx common). */
+/** Mirrors backend ErrorCode.java (1xxxx user/auth, 2xxxx post, 9xxxx common). */
 export const ErrorCode = {
   SUCCESS: 200,
   INVALID_CREDENTIALS: 10001,
   UNAUTHORIZED: 10002,
   USERNAME_EXISTS: 10004,
+  POST_NOT_FOUND: 20001,
   VALIDATION_ERROR: 90002,
   TOO_MANY_REQUESTS: 90003,
 } as const
@@ -47,6 +48,7 @@ const ERROR_MESSAGES: Record<number, string> = {
   [ErrorCode.INVALID_CREDENTIALS]: '用户名或密码错误',
   [ErrorCode.UNAUTHORIZED]: '登录已过期，请重新登录',
   [ErrorCode.USERNAME_EXISTS]: '该用户名已被占用',
+  [ErrorCode.POST_NOT_FOUND]: '文章不存在或已删除',
   [ErrorCode.VALIDATION_ERROR]: '输入内容不符合要求',
   [ErrorCode.TOO_MANY_REQUESTS]: '操作过于频繁，请稍后再试',
 }

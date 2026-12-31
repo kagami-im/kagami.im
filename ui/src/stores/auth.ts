@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { backendEnabled } from '../config'
 import * as authApi from '../data/api/auth'
 import { AUTH_TOKEN_KEY, onUnauthorized } from '../data/api/client'
 import { readStorage, removeStorage, writeStorage } from '../utils/storage'
@@ -8,9 +9,9 @@ export type AuthStatus = 'idle' | 'restoring' | 'authenticated' | 'anonymous'
 export type AuthMode = 'login' | 'register'
 
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref<string | null>(readStorage(AUTH_TOKEN_KEY))
+  const token = ref<string | null>(backendEnabled ? readStorage(AUTH_TOKEN_KEY) : null)
   const user = ref<authApi.UserMe | null>(null)
-  const status = ref<AuthStatus>('idle')
+  const status = ref<AuthStatus>(backendEnabled ? 'idle' : 'anonymous')
   const sessionExpired = ref(false)
 
   const modalOpen = ref(false)
@@ -26,6 +27,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const openModal = (mode: AuthMode = 'login', expired = false) => {
+    if (!backendEnabled) {
+      return
+    }
     modalMode.value = mode
     sessionExpired.value = expired
     modalOpen.value = true
@@ -46,6 +50,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const restore = async () => {
+    if (!backendEnabled) {
+      status.value = 'anonymous'
+      return
+    }
     if (!token.value) {
       status.value = 'anonymous'
       return

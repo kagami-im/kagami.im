@@ -7,6 +7,8 @@ RUN npm ci
 # Vite inlines VITE_* at build time; env files are excluded by .dockerignore.
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ARG VITE_BACKEND_ENABLED=true
+ENV VITE_BACKEND_ENABLED=$VITE_BACKEND_ENABLED
 COPY ui/ ./
 RUN npm run build
 

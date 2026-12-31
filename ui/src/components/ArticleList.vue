@@ -1,20 +1,40 @@
 <script setup lang="ts">
+import { nextTick, ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useArticlesStore } from '../stores/articles'
+import { ARTICLES_PER_PAGE, useArticlesStore } from '../stores/articles'
 
 const articlesStore = useArticlesStore()
-const { articles, listStatus } = storeToRefs(articlesStore)
+const {
+  articles,
+  totalArticles,
+  currentPage,
+  totalPages,
+  listStatus,
+} = storeToRefs(articlesStore)
+
+const sectionRef = ref<HTMLElement | null>(null)
+
+const rowNumber = (index: number) =>
+  String((currentPage.value - 1) * ARTICLES_PER_PAGE + index + 1).padStart(2, '0')
+
+const goToPage = async (page: number) => {
+  if (page === currentPage.value) return
+  await articlesStore.setPage(page)
+  await nextTick()
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  sectionRef.value?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+}
 </script>
 
 <template>
-  <section class="article-index" aria-label="文章目录" @dblclick.stop>
+  <section ref="sectionRef" class="article-index" aria-label="文章目录" @dblclick.stop>
     <header class="section-heading">
       <div class="heading-group">
         <h2 class="section-title">杂记</h2>
         <span class="section-sub">Notes &amp; Essays</span>
       </div>
       <span v-if="listStatus === 'ready'" class="section-meta tabular-nums">
-        {{ String(articles.length).padStart(2, '0') }} 篇
+        {{ String(totalArticles).padStart(2, '0') }} 篇
       </span>
     </header>
 
@@ -29,45 +49,81 @@ const { articles, listStatus } = storeToRefs(articlesStore)
       什么都没有留下
     </p>
 
-    <ol v-else class="article-rows">
-      <li v-for="(article, i) in articles" :key="article.slug" class="article-item">
-        <RouterLink
-          :to="{ name: 'article-detail', params: { slug: article.slug } }"
-          class="article-row"
-          :aria-label="`阅读：${article.title}`"
+    <template v-else>
+      <ol class="article-rows">
+        <li v-for="(article, i) in articles" :key="article.slug" class="article-item">
+          <RouterLink
+            :to="{ name: 'article-detail', params: { slug: article.slug } }"
+            class="article-row"
+            :aria-label="`阅读：${article.title}`"
+          >
+            <span class="article-num tabular-nums">{{ rowNumber(i) }}</span>
+
+            <div class="article-body">
+              <div class="article-head">
+                <h3 class="article-title">{{ article.title }}</h3>
+                <span class="article-date tabular-nums">{{ article.publishedAt.slice(0, 10) }}</span>
+              </div>
+              <p v-if="article.summary" class="article-summary">{{ article.summary }}</p>
+              <div v-if="article.tags.length || article.pinned" class="article-meta">
+                <span v-if="article.pinned" class="meta-pin">置顶</span>
+                <span v-for="tag in article.tags" :key="tag" class="meta-tag"># {{ tag }}</span>
+              </div>
+            </div>
+
+            <div v-if="article.coverUrl" class="article-thumb" aria-hidden="true">
+              <img
+                :src="article.coverUrl"
+                alt=""
+                class="article-thumb-img"
+                loading="lazy"
+                draggable="false"
+              />
+            </div>
+          </RouterLink>
+        </li>
+      </ol>
+
+      <nav v-if="totalPages > 1" class="pager" aria-label="文章分页">
+        <button
+          type="button"
+          class="pager-step"
+          :disabled="currentPage <= 1"
+          @click="goToPage(currentPage - 1)"
         >
-          <span class="article-num tabular-nums">{{ String(i + 1).padStart(2, '0') }}</span>
-
-          <div class="article-body">
-            <div class="article-head">
-              <h3 class="article-title">{{ article.title }}</h3>
-              <span class="article-date tabular-nums">{{ article.publishedAt.slice(0, 10) }}</span>
-            </div>
-            <p v-if="article.summary" class="article-summary">{{ article.summary }}</p>
-            <div v-if="article.tags.length || article.pinned" class="article-meta">
-              <span v-if="article.pinned" class="meta-pin">置顶</span>
-              <span v-for="tag in article.tags" :key="tag" class="meta-tag"># {{ tag }}</span>
-            </div>
-          </div>
-
-          <div v-if="article.coverUrl" class="article-thumb" aria-hidden="true">
-            <img
-              :src="article.coverUrl"
-              alt=""
-              class="article-thumb-img"
-              loading="lazy"
-              draggable="false"
-            />
-          </div>
-        </RouterLink>
-      </li>
-    </ol>
+          上一页
+        </button>
+        <div class="pager-pages">
+          <button
+            v-for="page in totalPages"
+            :key="page"
+            type="button"
+            class="pager-page tabular-nums"
+            :class="{ 'is-current': page === currentPage }"
+            :aria-current="page === currentPage ? 'page' : undefined"
+            :aria-label="`第 ${page} 页`"
+            @click="goToPage(page)"
+          >
+            {{ page }}
+          </button>
+        </div>
+        <button
+          type="button"
+          class="pager-step"
+          :disabled="currentPage >= totalPages"
+          @click="goToPage(currentPage + 1)"
+        >
+          下一页
+        </button>
+      </nav>
+    </template>
   </section>
 </template>
 
 <style scoped>
 .article-index {
   min-width: 0;
+  scroll-margin-top: calc(58px + var(--space-6));
 }
 
 .section-heading {
@@ -253,6 +309,70 @@ const { articles, listStatus } = storeToRefs(articlesStore)
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding-top: var(--space-6);
+}
+
+.pager-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.pager-step,
+.pager-page {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.pager-step {
+  padding: 3px var(--space-3);
+}
+
+.pager-page {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 var(--space-2);
+}
+
+.pager-step:hover:not(:disabled),
+.pager-page:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.pager-page.is-current {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.pager-step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pager-step:focus-visible,
+.pager-page:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 @media (max-width: 767px) {

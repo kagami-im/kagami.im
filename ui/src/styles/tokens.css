@@ -68,7 +68,8 @@
 
   --font-serif:
     'Iowan Old Style', 'Songti SC', 'Hiragino Mincho ProN', 'Yu Mincho',
-    'Noto Serif CJK SC', 'Source Han Serif SC', 'STSong', Georgia, serif;
+    'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'STSong',
+    Georgia, serif;
   --font-sans:
     'PingFang SC', 'Hiragino Sans', 'Yu Gothic UI', 'Microsoft YaHei',
     system-ui, -apple-system, 'Segoe UI', sans-serif;

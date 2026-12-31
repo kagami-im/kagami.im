@@ -15,6 +15,12 @@ export interface ArticleBody {
   content: string
 }
 
+/** Detail-view payload: metadata plus the Markdown source it renders. */
+export interface ArticleDetail {
+  article: Article
+  body: ArticleBody
+}
+
 export interface Frontmatter {
   title?: string
   slug?: string

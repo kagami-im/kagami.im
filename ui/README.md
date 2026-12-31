@@ -1,6 +1,6 @@
 # Kagami Public Site (`ui`)
 
-Personal site built with Vue 3 + TypeScript + Vite (`<script setup>` SFCs, Vue Router, Pinia, `markdown-it`, zero component libraries). Articles currently load from local Markdown files in `src/content/posts`.
+Personal site built with Vue 3 + TypeScript + Vite (`<script setup>` SFCs, Vue Router, Pinia, `markdown-it`, zero component libraries). The article list shows published posts from the backend `/api/posts` first, then appends bundled Markdown fallback posts from `src/content/posts`, paginated at 10 per page.
 
 ## Commands
 
@@ -16,6 +16,7 @@ npm run preview    # preview production build
 ```text
 src/
 ├── main.ts                  # imports global styles, registers Pinia & Vue Router, mounts App
+├── config.ts                # single build-time switch `backendEnabled` from VITE_BACKEND_ENABLED
 ├── App.vue                  # keeps AppHeader, RouterView (with unified dblclick-to-expand), and VinylPlayer mounted
 ├── router/
 │   └── index.ts             # routes: / (HomeView), /posts/:slug (ArticleDetailView), fallback -> /
@@ -27,12 +28,14 @@ src/
 │   ├── markdown.ts          # markdown-it renderer (html: false, linkify: true, breaks: true)
 │   ├── api/
 │   │   ├── client.ts        # R<T> fetch client, get/post helpers, ErrorCode const, Bearer token, ApiError, 10002 hook
-│   │   └── auth.ts          # typed /api/login, /api/register, /api/me endpoints + DTOs
+│   │   ├── auth.ts          # typed /api/login, /api/register, /api/me endpoints + DTOs
+│   │   └── posts.ts         # typed GET /api/posts (paged) and /api/posts/{slugOrId} + DTOs
 │   └── sources/
-│       ├── index.ts         # swappable async data-source facade (pinned first, then publishedAt desc)
-│       └── local.ts         # eager import.meta.glob(?raw) loader for src/content/posts/*.md
+│       ├── index.ts         # article data-source facade selected by backendEnabled (backend API vs bundled Markdown)
+│       ├── local.ts         # eager import.meta.glob(?raw) loader for src/content/posts/*.md
+│       └── remote.ts        # backend post mapper (single page fetch, tag/date normalization, 20001 -> not found)
 ├── stores/
-│   ├── articles.ts          # async article list + detail-view loader with loading/error/not-found states
+│   ├── articles.ts          # async article page + detail loader, page navigation state, loading/error/not-found states
 │   ├── audio.ts             # shared <audio> engine, drag scrubbing, keyboard seek, and Media Session API
 │   ├── auth.ts              # JWT session, /api/me restore, login/register/logout, auth modal state
 │   ├── player.ts            # player form ('expanded' | 'mini') and home listening-desk platter slot rect
@@ -70,12 +73,16 @@ public/
 ### State, Routing & Data Layer
 - **Vue Router (`src/router/index.ts`)**: `/` renders `HomeView`, `/posts/:slug` renders `ArticleDetailView`, and `scrollBehavior` restores `savedPosition` on back/forward navigation.
 - **Pinia setup stores (`src/stores/`)**:
-  - `articles.ts` — async `loadArticles()` / `loadArticleBySlug(slug)` with `listStatus` (`'idle' | 'loading' | 'ready' | 'error'`) and `detailStatus` (`'idle' | 'loading' | 'ready' | 'not-found' | 'error'`).
+  - `articles.ts` — async `loadArticles()` / `setPage(page)` / `loadArticleBySlug(slug)` with `listStatus` (`'idle' | 'loading' | 'ready' | 'error'`) and `detailStatus` (`'idle' | 'loading' | 'ready' | 'not-found' | 'error'`); holds only the current page in `articles`, plus `totalArticles`, `currentPage`, and `totalPages`. Requests are guarded against out-of-order responses.
   - `audio.ts` — single `<audio>` playback controller bound by `VinylPlayer` and shared with `HomeView`.
   - `player.ts` — `form` (`'expanded'` on first visit to `/`, persisted as `kagami-ui:player-form`, always `'mini'` on inner routes) and `stageDockRect` measured from `HomeView`.
   - `playlist.ts` — fetches `/playlist.json` via `loadPlaylist()` (retryable) with R2 media URLs, tracks `status` (`'loading' | 'ready' | 'error'`), `index`, and `loopMode` (`'all' | 'one'`), persisted as `kagami-ui:playlist-state`.
   - `theme.ts` — `isDark` (`kagami-ui:dark`).
-- **Swappable async article source**: components only talk to `useArticlesStore()`, which reads async Promise functions from `src/data/sources/index.ts`. Wiring `/api/posts` later only replaces the source implementation.
+- **Backend switch (`VITE_BACKEND_ENABLED`)**: `src/config.ts` exposes the single build-time `backendEnabled` flag read by every backend-dependent feature, so a static deployment needs one switch instead of one variable per feature. `true` enables the backend article source, auth session restore, and account UI; unset/anything else keeps the site static-only (bundled posts, no API calls, login entry hidden).
+- **Article source**: components only talk to `useArticlesStore()`, which reads async functions from `src/data/sources/index.ts`:
+  - `backendEnabled === false` — bundled Markdown files in `src/content/posts` only (pinned-first, then newest), paginated client-side; no backend request is made for articles, so static hosting (Cloudflare Pages) works with zero backend.
+  - `backendEnabled === true` — backend only: `getArticlePage(page, size)` maps 1:1 to `/api/posts?page=N&size=10` (bundled posts never participate), and `getArticleDetail(slug)` calls `/api/posts/{slugOrId}` once, mapping `20001` to `null` -> `not-found`. Backend failures surface through the list/detail `error` states with retry.
+  - Switch via env at build time, e.g. `VITE_BACKEND_ENABLED=true npm run dev` or a Cloudflare Pages environment variable; no branch divergence is needed.
 
 ### Persistent Vinyl Player
 - **Never unmounts**: `App.vue` mounts `AppHeader`, `<RouterView />`, and `VinylPlayer` side by side so playback survives form morphs and route transitions.
@@ -88,8 +95,8 @@ public/
 - **API origin**: `vite.config.ts` proxies `/api` to `http://localhost:8080` in dev (`import.meta.env.DEV` leaves `API_BASE_URL` empty). Production builds default to `https://backend.kagami.im` in `ui/src/data/api/client.ts`, overridable via `VITE_API_BASE_URL` or Docker `ARG VITE_API_BASE_URL`; requests go cross-origin to `/api/*`, so backend CORS must allow `https://kagami.im`.
 - **Client (`src/data/api/client.ts`)**: exposes `get<T>(path)` / `post<T>(path, payload)` over a single private `request`, unwraps `R<T>` (`ErrorCode.SUCCESS` → `data`, else throws `ApiError`), attaches `Authorization: Bearer` from `kagami-ui:auth-token`, and maps codes to Chinese messages via `friendlyMessage`. `ErrorCode` mirrors backend `ErrorCode.java`; client-local failures use negative codes so they never collide. Only `ErrorCode.UNAUTHORIZED` (`10002`) triggers the `onUnauthorized` hook — login's `10001` (`INVALID_CREDENTIALS`) shares HTTP 401 and must not clear a valid session.
 - **Session (`src/stores/auth.ts`)**: `restore()` runs asynchronously at startup in `main.ts` (`/api/me` with the stored token); status is `'idle' | 'restoring' | 'authenticated' | 'anonymous'`. Token persists in `localStorage` (`kagami-ui:auth-token`); `10002` on any active request clears the session and opens the login modal with an expiry notice, while a stale token at startup is cleared silently.
-- **UI**: `AppHeader` shows a user icon (opens `AuthModal`), a placeholder during `restoring`, or a nickname-initial button with a dropdown menu. `AuthModal` renders one form at a time via `modalMode`, validates against backend constraints, and registers by calling `register` then `login`. It sits at `z-index: 60` above the immersive vinyl stage (`40`) and uses `@dblclick.stop` plus `user-select: text` on inputs.
+- **UI**: `AppHeader` hides the account entry entirely when `backendEnabled` is false; otherwise it shows an icon (opens `AuthModal`), a placeholder during `restoring`, or a nickname-initial button with a dropdown menu. `useAuthStore.restore()` no-ops when `backendEnabled` is false (status stays `'anonymous'`, no `/api/me` call), and `openModal()` is guarded the same way. `AuthModal` renders one form at a time via `modalMode`, validates against backend constraints, and registers by calling `register` then `login`. It sits at `z-index: 60` above the immersive vinyl stage (`40`) and uses `@dblclick.stop` plus `user-select: text` on inputs.
 
 ## Pending Work
 
-Additional navigation pages (archives, tags), search, comments UI, and wiring content to the backend are not done yet. When switching `src/data/sources/` to the live API, adapt `Article` / `ArticleDetail` to the backend `R<PageResponse<PostSummaryResponse>>` and `R<PostDetailResponse>` shapes (including `id`, `author`, structured `tags`, and single-request detail loading); the `/api` proxy and auth client are already in place.
+Additional navigation pages (archives, tags), search, and comments UI are not done yet. The article list supports both bundled and backend `/api/posts` (10 per page) behind `VITE_BACKEND_ENABLED`; remaining Article adaptations are backend-side tags filtering UI and author display.

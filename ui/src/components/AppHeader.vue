@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
+import { backendEnabled } from '../config'
 import { useThemeStore } from '../stores/theme'
 import { useAuthStore } from '../stores/auth'
 
@@ -78,43 +79,45 @@ onBeforeUnmount(() => {
       </nav>
 
       <div class="header-actions">
-        <div v-if="status === 'restoring'" class="icon-button is-placeholder" aria-hidden="true" />
+        <template v-if="backendEnabled">
+          <div v-if="status === 'restoring'" class="icon-button is-placeholder" aria-hidden="true" />
 
-        <div v-else-if="isAuthenticated" ref="userMenuRef" class="user-menu">
-          <button
-            type="button"
-            class="icon-button user-avatar"
-            :aria-label="`${user?.nickname || user?.username} 的账户菜单`"
-            :aria-expanded="menuOpen"
-            aria-haspopup="menu"
-            @click="menuOpen = !menuOpen"
-          >
-            {{ userInitial }}
-          </button>
-          <div v-if="menuOpen" class="user-dropdown" role="menu" @dblclick.stop>
-            <div class="user-identity">
-              <span class="user-nickname">{{ user?.nickname || user?.username }}</span>
-              <span class="user-handle">@{{ user?.username }}</span>
-            </div>
-            <button type="button" class="user-logout" role="menuitem" @click="handleLogout">
-              退出登录
+          <div v-else-if="isAuthenticated" ref="userMenuRef" class="user-menu">
+            <button
+              type="button"
+              class="icon-button user-avatar"
+              :aria-label="`${user?.nickname || user?.username} 的账户菜单`"
+              :aria-expanded="menuOpen"
+              aria-haspopup="menu"
+              @click="menuOpen = !menuOpen"
+            >
+              {{ userInitial }}
             </button>
+            <div v-if="menuOpen" class="user-dropdown" role="menu" @dblclick.stop>
+              <div class="user-identity">
+                <span class="user-nickname">{{ user?.nickname || user?.username }}</span>
+                <span class="user-handle">@{{ user?.username }}</span>
+              </div>
+              <button type="button" class="user-logout" role="menuitem" @click="handleLogout">
+                退出登录
+              </button>
+            </div>
           </div>
-        </div>
 
-        <button
-          v-else
-          type="button"
-          class="icon-button"
-          aria-label="登录"
-          title="登录 / 注册"
-          @click="authStore.openModal('login')"
-        >
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
-            <circle cx="10" cy="6.8" r="3.1" />
-            <path d="M4.2 16.4a5.8 5.8 0 0 1 11.6 0" stroke-linecap="round" />
-          </svg>
-        </button>
+          <button
+            v-else
+            type="button"
+            class="icon-button"
+            aria-label="登录"
+            title="登录 / 注册"
+            @click="authStore.openModal('login')"
+          >
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="10" cy="6.8" r="3.1" />
+              <path d="M4.2 16.4a5.8 5.8 0 0 1 11.6 0" stroke-linecap="round" />
+            </svg>
+          </button>
+        </template>
 
         <button
           type="button"

@@ -85,6 +85,7 @@
 | 前端 | 形变两端含 `auto` 时无法 CSS 插值导致瞬移 | 两端用同一组可插值 longhand，旋转动画放子元素避免争抢 `transform` | `ui/src/components/VinylPlayer.vue` |
 | 前端 | `pointer-events: none` 不阻止事件冒泡，子控件双击误触祖先手势 | 可交互子控件显式加 `@dblclick.stop` | `ui/src/components/VinylPlayer.vue`、`ui/src/App.vue` |
 | 前端 | 进度条拖拽被系统打断缺少 `pointercancel`，或 Media Session `play`/`pause` 共用 `togglePlay` 导致状态反相 | 拖拽绑定 `@pointercancel` 释放 `scrubbing`；Media Session 分别绑定显式 `play`/`pause` | `ui/src/stores/audio.ts`、`ui/src/views/HomeView.vue` |
+| 前端 | 文章区既要能在无后端的云静态托管（Cloudflare Pages）显示打包文章，又要能在后端上线后改读接口；登录等后端功能若各自加开关会越加越乱 | 用唯一的构建期总开关 `VITE_BACKEND_ENABLED`（`ui/src/config.ts` 的 `backendEnabled`，Vite/Pages 默认关闭、前端 Dockerfile 默认 `true`）：关闭时只读打包 Markdown 且不发任何后端请求、隐藏登录入口并跳过会话恢复；开启后文章走 `/api/posts`（每页 1:1 请求）并启用登录；`20001` 映射为 `not-found` | `ui/src/config.ts`、`ui/src/data/sources/index.ts`、`ui/src/stores/auth.ts`、`ui/src/components/AppHeader.vue` |
 | 前端 | 重构模板遗漏 `ref` 绑定（`progressElRef`），拖动/seek 静默失效 | 改模板逐项核对 ref；静默 no-op 需靠运行时 DOM 验证定位 | `ui/src/views/HomeView.vue` |
 | 前端 | 展开态全屏舞台背后页面仍可滚动，且 `scrollbar-gutter` 露出异色条 | 滚动锁挂根元素 `html.player-expanded { overflow: hidden; background: var(--color-intro-bg) }`，配合 `scrollbar-gutter: stable` 零回流 | `ui/src/stores/player.ts`、`ui/src/style.css` |
 | 前端 | `body` 的 `user-select: none` 会继承进弹窗 `<input>`，导致表单文字无法选中编辑 | 输入框显式 `user-select: text` | `ui/src/components/AuthModal.vue`、`ui/src/style.css` |
